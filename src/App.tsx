@@ -1,5 +1,12 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { BarChart3, CheckCircle2, RotateCcw, Settings2, ShieldCheck, Trash2 } from 'lucide-react'
+import {
+  BarChart3,
+  CheckCircle2,
+  RotateCcw,
+  Settings2,
+  ShieldCheck,
+  Trash2,
+} from 'lucide-react'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { DayList } from './components/DayList'
 import { EditDayModal } from './components/EditDayModal'
@@ -12,9 +19,12 @@ import { ResetModal } from './components/ResetModal'
 import { useProductionStore } from './store/productionStore'
 import type { ProductionDay } from './types/production'
 import { daysForMonth, getRendementBand, getTotals } from './utils/production'
+import { ShareQrCode } from './components/ShareQrCode'
 
 const ChartsPanel = lazy(() =>
-  import('./components/ChartsPanel').then((module) => ({ default: module.ChartsPanel })),
+  import('./components/ChartsPanel').then((module) => ({
+    default: module.ChartsPanel,
+  })),
 )
 
 export default function App() {
@@ -34,7 +44,10 @@ export default function App() {
     updateDay,
   } = useProductionStore()
 
-  const monthDays = useMemo(() => daysForMonth(days, currentMonth), [currentMonth, days])
+  const monthDays = useMemo(
+    () => daysForMonth(days, currentMonth),
+    [currentMonth, days],
+  )
   const visibleDays = historyOpen ? monthDays : monthDays.slice(0, 3)
   const totals = useMemo(() => getTotals(monthDays), [monthDays])
   const band = getRendementBand(totals.rendement)
@@ -69,7 +82,9 @@ export default function App() {
                 <p className="text-xs font-bold uppercase tracking-[0.28em] text-muted">
                   Production
                 </p>
-                <h1 className="text-3xl font-black tracking-tight">Rendement</h1>
+                <h1 className="text-3xl font-black tracking-tight">
+                  Rendement
+                </h1>
               </div>
             </div>
             <button
@@ -97,9 +112,23 @@ export default function App() {
             <RendementMeter rendement={totals.rendement} />
 
             <section className="grid grid-cols-2 gap-3">
-              <KpiCard label="Produit" value={totals.production} icon={<BarChart3 size={18} />} tone="success" />
-              <KpiCard label="Rebus" value={totals.rebus} icon={<Trash2 size={18} />} tone="danger" />
-              <KpiCard label="Conformes" value={totals.conformes} icon={<CheckCircle2 size={18} />} />
+              <KpiCard
+                label="Produit"
+                value={totals.production}
+                icon={<BarChart3 size={18} />}
+                tone="success"
+              />
+              <KpiCard
+                label="Rebus"
+                value={totals.rebus}
+                icon={<Trash2 size={18} />}
+                tone="danger"
+              />
+              <KpiCard
+                label="Conformes"
+                value={totals.conformes}
+                icon={<CheckCircle2 size={18} />}
+              />
               <KpiCard
                 label="Score"
                 value={totals.rendement}
@@ -114,7 +143,8 @@ export default function App() {
 
             <div className="flex items-center justify-between">
               <p className="text-sm font-bold text-muted">
-                Couleur active: <span style={{ color: band.color }}>{band.label}</span>
+                Couleur active:{' '}
+                <span style={{ color: band.color }}>{band.label}</span>
               </p>
               <motion.button
                 whileTap={{ scale: 0.96 }}
@@ -126,7 +156,11 @@ export default function App() {
               </motion.button>
             </div>
 
-            <DayList days={visibleDays} onEdit={setEditingDay} onDelete={deleteDay} />
+            <DayList
+              days={visibleDays}
+              onEdit={setEditingDay}
+              onDelete={deleteDay}
+            />
             <Suspense
               fallback={
                 <div className="rounded-3xl border border-white/10 bg-white/[0.055] p-6 text-sm font-semibold text-muted">
@@ -137,12 +171,21 @@ export default function App() {
               <ChartsPanel days={monthDays} />
             </Suspense>
             <PaymentGrid />
+            <ShareQrCode />
           </motion.div>
         </AnimatePresence>
       </motion.div>
 
-      <EditDayModal day={editingDay} onClose={() => setEditingDay(null)} onSave={updateDay} />
-      <ResetModal open={resetOpen} onClose={() => setResetOpen(false)} onConfirm={resetAll} />
+      <EditDayModal
+        day={editingDay}
+        onClose={() => setEditingDay(null)}
+        onSave={updateDay}
+      />
+      <ResetModal
+        open={resetOpen}
+        onClose={() => setResetOpen(false)}
+        onConfirm={resetAll}
+      />
     </main>
   )
 }
