@@ -7,8 +7,10 @@ export function PaymentGrid() {
   return (
     <section className="rounded-3xl border border-white/10 bg-white/[0.055] p-4 backdrop-blur-xl">
       <div className="mb-4">
-        <h2 className="text-lg font-black text-white">Faixas de paiement</h2>
-        <p className="text-sm text-muted">Repères visuels de rendement et primes.</p>
+        <h2 className="text-lg font-black text-white">Palier de paiement</h2>
+        <p className="text-sm text-muted">
+          Repères visuels de rendement et primes.
+        </p>
       </div>
       <div className="grid grid-cols-5 gap-2">
         {paymentTable.flatMap((row, rowIndex) =>
@@ -23,7 +25,9 @@ export function PaymentGrid() {
                 key={`${rowIndex}-${colIndex}`}
                 initial={reducedMotion ? false : { opacity: 0, y: 10 }}
                 animate={reducedMotion ? undefined : { opacity: 1, y: 0 }}
-                transition={{ delay: reducedMotion ? 0 : (rowIndex * 5 + colIndex) * 0.012 }}
+                transition={{
+                  delay: reducedMotion ? 0 : (rowIndex * 5 + colIndex) * 0.012,
+                }}
                 whileTap={{ scale: 0.96 }}
                 className="grid aspect-[1.18] place-items-center rounded-2xl border border-white/15 text-sm font-black text-white shadow-lg"
                 style={{
