@@ -45,12 +45,12 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
     <motion.form
       layout
       onSubmit={handleSubmit}
-      className="rounded-3xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-xl"
+      className="w-full min-w-0 rounded-3xl border border-white/10 bg-white/[0.06] p-4 backdrop-blur-xl"
       initial={reducedMotion ? false : { opacity: 0, y: 18 }}
       animate={reducedMotion ? undefined : { opacity: 1, y: 0 }}
     >
       <div className="grid gap-3">
-        <label className="grid gap-2 text-sm font-semibold text-white">
+        <label className="grid min-w-0 gap-2 text-sm font-semibold text-white">
           Date
           <input
             className="field"

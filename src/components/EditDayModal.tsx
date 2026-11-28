@@ -70,7 +70,7 @@ export function EditDayModal({ day, onClose, onSave }: EditDayModalProps) {
               Modifier journée
             </h2>
             <div className="mt-5 grid gap-3">
-              <label className="grid gap-2 text-sm font-semibold text-white">
+              <label className="grid min-w-0 gap-2 text-sm font-semibold text-white">
                 Date
                 <input className="field" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
               </label>

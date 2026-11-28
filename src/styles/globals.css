@@ -41,6 +41,11 @@ textarea:focus-visible {
 @layer components {
   .field {
     @apply w-full rounded-2xl border border-white/10 bg-black/25 px-4 py-3 text-white placeholder:text-slate-500 shadow-inner shadow-black/20 transition;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   .field:hover {

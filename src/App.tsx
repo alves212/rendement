@@ -2,8 +2,8 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import {
   BarChart3,
   CheckCircle2,
+  Filter,
   RotateCcw,
-  Settings2,
   ShieldCheck,
   Trash2,
 } from 'lucide-react'
@@ -133,11 +133,9 @@ export default function App() {
                 icon={<CheckCircle2 size={18} />}
               />
               <KpiCard
-                label="Score officiel"
-                value={totals.rendementOfficiel}
-                suffix="%"
-                decimals={2}
-                icon={<Settings2 size={18} />}
+                label="R7/R8"
+                value={totals.rebusR7R8}
+                icon={<Filter size={18} />}
                 tone="premium"
               />
             </section>
