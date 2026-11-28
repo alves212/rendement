@@ -4,6 +4,7 @@ export type ProductionDay = {
   production: number
   rebus: number
   rebusR7R8?: number
+  description?: string
   createdAt: string
   updatedAt: string
 }
@@ -13,6 +14,7 @@ export type DayInput = {
   production: number
   rebus: number
   rebusR7R8?: number
+  description?: string
 }
 
 export type MonthlyTotals = {

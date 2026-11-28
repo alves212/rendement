@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Edit3, Trash2 } from 'lucide-react'
+import { Edit3, StickyNote, Trash2 } from 'lucide-react'
 import type { ProductionDay } from '../types/production'
 import { formatDay } from '../utils/dates'
 
@@ -31,6 +31,7 @@ export function DayList({ days, onEdit, onDelete }: DayListProps) {
             {days.map((day) => {
               const rebusR7R8 = day.rebusR7R8 ?? 0
               const rebusTotal = day.rebus + rebusR7R8
+              const description = day.description?.trim()
 
               return (
                 <motion.article
@@ -48,6 +49,12 @@ export function DayList({ days, onEdit, onDelete }: DayListProps) {
                         {day.production} produits · {rebusTotal} rebus · R7/R8{' '}
                         {rebusR7R8} · {day.production - rebusTotal} conformes
                       </p>
+                      {description && (
+                        <p className="mt-2 flex items-start gap-1.5 break-words whitespace-pre-wrap text-xs italic text-muted">
+                          <StickyNote className="mt-0.5 shrink-0" size={14} aria-hidden="true" />
+                          <span>{description}</span>
+                        </p>
+                      )}
                     </div>
                     <div className="flex gap-2">
                       <button

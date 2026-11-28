@@ -15,6 +15,7 @@ export function EditDayModal({ day, onClose, onSave }: EditDayModalProps) {
   const [production, setProduction] = useState('')
   const [rebus, setRebus] = useState('')
   const [rebusR7R8, setRebusR7R8] = useState('0')
+  const [description, setDescription] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -23,6 +24,7 @@ export function EditDayModal({ day, onClose, onSave }: EditDayModalProps) {
     setProduction(String(day.production))
     setRebus(String(day.rebus))
     setRebusR7R8(String(day.rebusR7R8 ?? 0))
+    setDescription(day.description ?? '')
     setError(null)
   }, [day])
 
@@ -34,6 +36,7 @@ export function EditDayModal({ day, onClose, onSave }: EditDayModalProps) {
       production: Number(production),
       rebus: Number(rebus),
       rebusR7R8: Number(rebusR7R8),
+      description,
     }
     const validationError = validateDay(input)
     if (validationError) {
@@ -88,6 +91,25 @@ export function EditDayModal({ day, onClose, onSave }: EditDayModalProps) {
                   type="number"
                   value={rebusR7R8}
                   onChange={(e) => setRebusR7R8(e.target.value)}
+                />
+              </label>
+              <label className="grid gap-2 text-sm font-semibold text-white">
+                <span className="flex items-center justify-between gap-3">
+                  <span>
+                    Description{' '}
+                    <span className="font-normal text-muted">(Facultatif)</span>
+                  </span>
+                  <span className="text-xs font-normal text-muted" aria-live="polite">
+                    {description.length}/150
+                  </span>
+                </span>
+                <textarea
+                  className="field min-h-0 resize-none"
+                  rows={2}
+                  maxLength={150}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Type de moule, technique, cuisson…"
                 />
               </label>
             </div>

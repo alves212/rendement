@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { monthKey, shiftMonth } from '../utils/dates'
-import { createDay, normalizeDay } from '../utils/production'
+import { createDay, normalizeDay, normalizeDescription } from '../utils/production'
 import type { DayInput, ProductionDay } from '../types/production'
 
 type ProductionStore = {
@@ -34,7 +34,14 @@ export const useProductionStore = create<ProductionStore>()(
         set((state) => ({
           days: state.days.map((day) =>
             day.id === id
-              ? { ...day, ...input, updatedAt: new Date().toISOString() }
+              ? {
+                  ...day,
+                  ...input,
+                  ...(input.description !== undefined
+                    ? { description: normalizeDescription(input.description) }
+                    : {}),
+                  updatedAt: new Date().toISOString(),
+                }
               : day,
           ),
         })),
@@ -49,7 +56,7 @@ export const useProductionStore = create<ProductionStore>()(
     }),
     {
       name: 'rendement-production-v1',
-      version: 2,
+      version: 3,
       migrate: (persistedState) => {
         const state = persistedState as PersistedProductionState
 

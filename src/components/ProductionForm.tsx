@@ -15,6 +15,7 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
   const [production, setProduction] = useState('')
   const [rebus, setRebus] = useState('0')
   const [rebusR7R8, setRebusR7R8] = useState('0')
+  const [description, setDescription] = useState('')
   const [error, setError] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent) {
@@ -24,6 +25,7 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
       production: Number(production),
       rebus: Number(rebus),
       rebusR7R8: Number(rebusR7R8),
+      description,
     }
     const validationError = validateDay(input)
     if (validationError) {
@@ -35,6 +37,7 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
     setProduction('')
     setRebus('0')
     setRebusR7R8('0')
+    setDescription('')
     setDate(todayISO())
   }
 
@@ -93,6 +96,25 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
             />
           </label>
         </div>
+        <label className="grid gap-2 text-sm font-semibold text-white">
+          <span className="flex items-center justify-between gap-3">
+            <span>
+              Description{' '}
+              <span className="font-normal text-muted">(Facultatif)</span>
+            </span>
+            <span className="text-xs font-normal text-muted" aria-live="polite">
+              {description.length}/150
+            </span>
+          </span>
+          <textarea
+            className="field min-h-0 resize-none"
+            rows={2}
+            maxLength={150}
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            placeholder="Type de moule, technique, cuisson…"
+          />
+        </label>
       </div>
 
       {error && <p className="mt-3 text-sm font-semibold text-red-300">{error}</p>}

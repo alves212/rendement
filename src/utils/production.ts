@@ -1,6 +1,12 @@
 import { rendementBands } from '../constants/rendement'
 import type { DayInput, MonthlyTotals, ProductionDay } from '../types/production'
 
+export const DESCRIPTION_MAX_LENGTH = 150
+
+export function normalizeDescription(description?: string) {
+  return typeof description === 'string' ? description.trim() : ''
+}
+
 export function createDay(input: DayInput): ProductionDay {
   const now = new Date().toISOString()
   return {
@@ -9,6 +15,7 @@ export function createDay(input: DayInput): ProductionDay {
     production: input.production,
     rebus: input.rebus,
     rebusR7R8: input.rebusR7R8 ?? 0,
+    description: normalizeDescription(input.description),
     createdAt: now,
     updatedAt: now,
   }
@@ -21,6 +28,7 @@ export function normalizeDay(day: ProductionDay): ProductionDay {
       Number.isInteger(day.rebusR7R8) && (day.rebusR7R8 ?? 0) >= 0
         ? day.rebusR7R8
         : 0,
+    description: normalizeDescription(day.description),
   }
 }
 
@@ -38,6 +46,9 @@ export function validateDay(input: DayInput) {
   }
   if (input.rebus + rebusR7R8 > input.production) {
     return 'Le total des rebus ne peut pas dépasser la production.'
+  }
+  if (normalizeDescription(input.description).length > DESCRIPTION_MAX_LENGTH) {
+    return `La description ne peut pas dépasser ${DESCRIPTION_MAX_LENGTH} caractères.`
   }
   return null
 }
