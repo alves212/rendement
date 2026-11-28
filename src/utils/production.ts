@@ -8,8 +8,19 @@ export function createDay(input: DayInput): ProductionDay {
     date: input.date,
     production: input.production,
     rebus: input.rebus,
+    rebusR7R8: input.rebusR7R8 ?? 0,
     createdAt: now,
     updatedAt: now,
+  }
+}
+
+export function normalizeDay(day: ProductionDay): ProductionDay {
+  return {
+    ...day,
+    rebusR7R8:
+      Number.isInteger(day.rebusR7R8) && (day.rebusR7R8 ?? 0) >= 0
+        ? day.rebusR7R8
+        : 0,
   }
 }
 
@@ -21,8 +32,12 @@ export function validateDay(input: DayInput) {
   if (!Number.isFinite(input.rebus) || input.rebus < 0) {
     return 'Le rebus ne peut pas être négatif.'
   }
-  if (input.rebus > input.production) {
-    return 'Le rebus ne peut pas dépasser la production.'
+  const rebusR7R8 = input.rebusR7R8 ?? 0
+  if (!Number.isInteger(rebusR7R8) || rebusR7R8 < 0) {
+    return 'Le R7/R8 doit être un entier non négatif.'
+  }
+  if (input.rebus + rebusR7R8 > input.production) {
+    return 'Le total des rebus ne peut pas dépasser la production.'
   }
   return null
 }
@@ -30,10 +45,24 @@ export function validateDay(input: DayInput) {
 export function getTotals(days: ProductionDay[]): MonthlyTotals {
   const production = days.reduce((sum, day) => sum + day.production, 0)
   const rebus = days.reduce((sum, day) => sum + day.rebus, 0)
-  const conformes = production - rebus
-  const rendement = production > 0 ? (conformes / production) * 100 : 0
+  const rebusR7R8 = days.reduce((sum, day) => sum + (day.rebusR7R8 ?? 0), 0)
+  const rebusTotal = rebus + rebusR7R8
+  const conformes = production - rebusTotal
+  const rendementBrut = production > 0 ? (conformes / production) * 100 : 0
+  const officielDenominator = production - rebusR7R8
+  const rendementOfficiel =
+    officielDenominator > 0 ? (conformes / officielDenominator) * 100 : 0
 
-  return { production, rebus, conformes, rendement }
+  return {
+    production,
+    rebus,
+    rebusR7R8,
+    rebusTotal,
+    conformes,
+    rendementBrut,
+    rendementOfficiel,
+    rendement: rendementOfficiel,
+  }
 }
 
 export function getRendementBand(rendement: number) {
@@ -52,13 +81,26 @@ export function chartRows(days: ProductionDay[]) {
   return [...days]
     .sort((a, b) => a.date.localeCompare(b.date))
     .map((day) => {
-      const conformes = day.production - day.rebus
-      const rendement = day.production > 0 ? Number(((conformes / day.production) * 100).toFixed(1)) : 0
+      const rebusR7R8 = day.rebusR7R8 ?? 0
+      const rebusTotal = day.rebus + rebusR7R8
+      const conformes = day.production - rebusTotal
+      const rendementBrut =
+        day.production > 0
+          ? Number(((conformes / day.production) * 100).toFixed(1))
+          : 0
+      const officielDenominator = day.production - rebusR7R8
+      const rendementOfficiel =
+        officielDenominator > 0
+          ? Number(((conformes / officielDenominator) * 100).toFixed(1))
+          : 0
       return {
         date: day.date.slice(5),
         production: day.production,
-        rebus: day.rebus,
-        rendement,
+        rebus: rebusTotal,
+        rebusNormal: day.rebus,
+        rebusR7R8,
+        rendementBrut,
+        rendementOfficiel,
       }
     })
 }

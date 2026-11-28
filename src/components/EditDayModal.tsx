@@ -14,6 +14,7 @@ export function EditDayModal({ day, onClose, onSave }: EditDayModalProps) {
   const [date, setDate] = useState('')
   const [production, setProduction] = useState('')
   const [rebus, setRebus] = useState('')
+  const [rebusR7R8, setRebusR7R8] = useState('0')
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
@@ -21,13 +22,19 @@ export function EditDayModal({ day, onClose, onSave }: EditDayModalProps) {
     setDate(day.date)
     setProduction(String(day.production))
     setRebus(String(day.rebus))
+    setRebusR7R8(String(day.rebusR7R8 ?? 0))
     setError(null)
   }, [day])
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
     if (!day) return
-    const input = { date, production: Number(production), rebus: Number(rebus) }
+    const input = {
+      date,
+      production: Number(production),
+      rebus: Number(rebus),
+      rebusR7R8: Number(rebusR7R8),
+    }
     const validationError = validateDay(input)
     if (validationError) {
       setError(validationError)
@@ -71,6 +78,17 @@ export function EditDayModal({ day, onClose, onSave }: EditDayModalProps) {
               <label className="grid gap-2 text-sm font-semibold text-white">
                 Rebus
                 <input className="field" type="number" value={rebus} onChange={(e) => setRebus(e.target.value)} />
+              </label>
+              <label className="grid gap-2 text-sm font-semibold text-white">
+                R7/R8
+                <input
+                  className="field"
+                  min="0"
+                  step="1"
+                  type="number"
+                  value={rebusR7R8}
+                  onChange={(e) => setRebusR7R8(e.target.value)}
+                />
               </label>
             </div>
             {error && <p className="mt-3 text-sm font-semibold text-red-300">{error}</p>}

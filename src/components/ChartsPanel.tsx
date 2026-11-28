@@ -5,6 +5,8 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  Legend,
+  Line,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -39,7 +41,13 @@ export function ChartsPanel({ days }: ChartsPanelProps) {
             animate={reducedMotion ? undefined : { opacity: 1, y: 0 }}
             className="h-56"
           >
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              minWidth={1}
+              minHeight={1}
+              initialDimension={{ width: 1, height: 224 }}
+            >
               <BarChart data={data}>
                 <CartesianGrid stroke="rgba(255,255,255,0.08)" vertical={false} />
                 <XAxis dataKey="date" stroke="#94a3b8" fontSize={11} tickLine={false} axisLine={false} />
@@ -64,7 +72,13 @@ export function ChartsPanel({ days }: ChartsPanelProps) {
             animate={reducedMotion ? undefined : { opacity: 1, y: 0 }}
             className="h-52"
           >
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer
+              width="100%"
+              height="100%"
+              minWidth={1}
+              minHeight={1}
+              initialDimension={{ width: 1, height: 208 }}
+            >
               <AreaChart data={data}>
                 <defs>
                   <linearGradient id="rendementGradient" x1="0" y1="0" x2="0" y2="1">
@@ -83,12 +97,22 @@ export function ChartsPanel({ days }: ChartsPanelProps) {
                     color: '#fff',
                   }}
                 />
+                <Legend />
                 <Area
                   type="monotone"
-                  dataKey="rendement"
+                  dataKey="rendementOfficiel"
                   stroke="#a78bfa"
                   strokeWidth={3}
                   fill="url(#rendementGradient)"
+                  isAnimationActive={!reducedMotion}
+                />
+                <Line
+                  type="monotone"
+                  dataKey="rendementBrut"
+                  stroke="#94a3b8"
+                  strokeWidth={2}
+                  strokeDasharray="5 5"
+                  dot={false}
                   isAnimationActive={!reducedMotion}
                 />
               </AreaChart>

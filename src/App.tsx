@@ -109,7 +109,10 @@ export default function App() {
             exit={reducedMotion ? undefined : { opacity: 0, x: -18 }}
             transition={{ duration: 0.28, ease: 'easeOut' }}
           >
-            <RendementMeter rendement={totals.rendement} />
+            <RendementMeter
+              rendement={totals.rendementOfficiel}
+              rendementBrut={totals.rendementBrut}
+            />
 
             <section className="grid grid-cols-2 gap-3">
               <KpiCard
@@ -120,7 +123,7 @@ export default function App() {
               />
               <KpiCard
                 label="Rebus"
-                value={totals.rebus}
+                value={totals.rebusTotal}
                 icon={<Trash2 size={18} />}
                 tone="danger"
               />
@@ -130,10 +133,10 @@ export default function App() {
                 icon={<CheckCircle2 size={18} />}
               />
               <KpiCard
-                label="Score"
-                value={totals.rendement}
+                label="Score officiel"
+                value={totals.rendementOfficiel}
                 suffix="%"
-                decimals={1}
+                decimals={2}
                 icon={<Settings2 size={18} />}
                 tone="premium"
               />

@@ -14,6 +14,7 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
   const [date, setDate] = useState(todayISO())
   const [production, setProduction] = useState('')
   const [rebus, setRebus] = useState('0')
+  const [rebusR7R8, setRebusR7R8] = useState('0')
   const [error, setError] = useState<string | null>(null)
 
   function handleSubmit(event: FormEvent) {
@@ -22,6 +23,7 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
       date,
       production: Number(production),
       rebus: Number(rebus),
+      rebusR7R8: Number(rebusR7R8),
     }
     const validationError = validateDay(input)
     if (validationError) {
@@ -32,6 +34,7 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
     onSubmit(input)
     setProduction('')
     setRebus('0')
+    setRebusR7R8('0')
     setDate(todayISO())
   }
 
@@ -53,7 +56,7 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
             onChange={(event) => setDate(event.target.value)}
           />
         </label>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
           <label className="grid gap-2 text-sm font-semibold text-white">
             Production
             <input
@@ -75,6 +78,18 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
               type="number"
               value={rebus}
               onChange={(event) => setRebus(event.target.value)}
+            />
+          </label>
+          <label className="grid gap-2 text-sm font-semibold text-white">
+            R7/R8
+            <input
+              className="field"
+              inputMode="numeric"
+              min="0"
+              step="1"
+              type="number"
+              value={rebusR7R8}
+              onChange={(event) => setRebusR7R8(event.target.value)}
             />
           </label>
         </div>

@@ -6,9 +6,10 @@ import { AnimatedNumber } from './AnimatedNumber'
 
 type RendementMeterProps = {
   rendement: number
+  rendementBrut: number
 }
 
-export function RendementMeter({ rendement }: RendementMeterProps) {
+export function RendementMeter({ rendement, rendementBrut }: RendementMeterProps) {
   const reducedMotion = useReducedMotion()
   const barRef = useRef<HTMLDivElement>(null)
   const band = getRendementBand(rendement)
@@ -23,10 +24,10 @@ export function RendementMeter({ rendement }: RendementMeterProps) {
       <div className="mb-4 flex items-end justify-between gap-4">
         <div>
           <p className="text-xs font-semibold uppercase tracking-[0.24em] text-muted">
-            Rendement mensuel
+            Rendement officiel
           </p>
           <h2 className="mt-1 text-4xl font-black text-white">
-            <AnimatedNumber value={rendement} suffix="%" decimals={1} />
+            <AnimatedNumber value={rendement} suffix="%" decimals={2} />
           </h2>
         </div>
         <span
@@ -49,6 +50,13 @@ export function RendementMeter({ rendement }: RendementMeterProps) {
         <span>Objectif 96.5%</span>
         <span>100%</span>
       </div>
+      <p className="mt-3 text-xs font-semibold text-muted">
+        Rendement brut:{' '}
+        {rendementBrut.toLocaleString('fr-FR', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2,
+        })}%
+      </p>
     </motion.section>
   )
 }
