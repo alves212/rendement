@@ -33,6 +33,35 @@ service cloud.firestore {
         && (data.retiredAt == null || data.retiredAt is timestamp);
     }
 
+    function validRankingMonth(month) {
+      return month is string && month.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+
+    function validRankingEntry(data, visa) {
+      return data.keys().hasOnly(['visa', 'rendementOfficiel', 'updatedAt'])
+        && data.visa == visa
+        && validVisa(data.visa)
+        && data.rendementOfficiel is number
+        && data.rendementOfficiel >= 0
+        && data.rendementOfficiel <= 100
+        && data.updatedAt is timestamp;
+    }
+
+    function activeVisaOwner(visa, userId) {
+      return exists(/databases/$(database)/documents/visas/$(visa))
+        && get(/databases/$(database)/documents/visas/$(visa)).data.uid == userId
+        && get(/databases/$(database)/documents/visas/$(visa)).data.visa == visa
+        && get(/databases/$(database)/documents/visas/$(visa)).data.status == 'active'
+        && exists(/databases/$(database)/documents/users/$(userId)/profile/identity)
+        && get(/databases/$(database)/documents/users/$(userId)/profile/identity).data.visa == visa;
+    }
+
+    function verifiedOperator() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid)/profile/identity);
+    }
+
     function validDeletionState(data) {
       return data.keys().hasOnly([
           'status',
@@ -97,7 +126,8 @@ service cloud.firestore {
         && validVisaReservation(request.resource.data, visa)
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.status == 'active'
-        && request.resource.data.retiredAt == null;
+        && request.resource.data.retiredAt == null
+        && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)/profile/identity).data.visa == visa;
 
       // The same owner may safely retry the same transaction. No VISA can be
       // reassigned or changed by an update.
@@ -175,6 +205,32 @@ service cloud.firestore {
 
     match /users/{userId} {
       allow read, write: if false;
+    }
+
+    match /rankings/{month}/entries/{visa} {
+      // Ranking entries contain only a VISA and an aggregate score. They are
+      // visible to verified operators with a confirmed profile.
+      allow read: if verifiedOperator() && validRankingMonth(month);
+
+      allow create, update: if verifiedUser(request.auth.uid)
+        && !deletionInProgress(request.auth.uid)
+        && validRankingMonth(month)
+        && validRankingEntry(request.resource.data, visa)
+        && activeVisaOwner(visa, request.auth.uid);
+
+      allow delete: if verifiedUser(request.auth.uid)
+        && validRankingMonth(month)
+        && resource.data.visa == visa
+        && activeVisaOwner(visa, request.auth.uid);
+    }
+
+    // This recursive match enables account deletion to find the operator's
+    // entries with a constrained collection-group query without exposing UIDs.
+    match /{path=**}/entries/{visa} {
+      allow read: if verifiedOperator();
+      allow delete: if verifiedUser(request.auth.uid)
+        && resource.data.visa == visa
+        && activeVisaOwner(visa, request.auth.uid);
     }
   }
 }

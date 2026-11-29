@@ -44,15 +44,27 @@ in the reservation. A future trusted administrative process could compact
 retired tombstones, but that is deliberately outside this free client-only
 implementation.
 
-### Future monthly TOP 10
+### Monthly TOP 10 trust model
 
-The current release does not expose global listeners, rankings or individual
-production data. A future ranking should publish only an aggregate read model
-containing `visa`, month key and a server-validated official rendement. The
-source remains each private `productionDays` subcollection; clients must never
-be trusted to submit their own ranking score. With no Cloud Functions on Spark,
-the ranking would require either a controlled administrative batch or a later
-trusted backend decision before becoming public.
+The monthly ranking is intentionally based on trust between operators. A
+verified operator with an active confirmed VISA publishes only one aggregate
+entry per month at `rankings/{YYYY-MM}/entries/{VISA}`. The entry contains the
+VISA, the official monthly rendement and a server timestamp; it never contains
+an e-mail, UID, description or production history. Other verified operators
+can read the aggregate collection, while Firestore rules restrict create,
+update and delete to the owner of the confirmed VISA.
+
+The score is calculated from the operator's confirmed cloud production days
+using the existing monthly totals and R7/R8 formula. It is not calculated as
+an average of daily percentages. A score is refreshed after confirmed cloud
+synchronization, and entries are removed when the operator has no eligible
+production for that month. Historical months remain editable when journeys
+are corrected; there is no scheduled process or immutable close on Spark.
+
+This is not an independently audited company classification. An operator can
+manipulate their own declared production, which is disclosed in the UI as
+`Classement basé sur les données déclarées par les opérateurs.` The design
+keeps Firebase Spark, zero infrastructure cost and no Cloud Function/Admin SDK.
 
 In Firebase Console, set the Authentication password policy to require at least 8 characters before enabling the cloud build. The client applies the same minimum before calling Firebase.
 

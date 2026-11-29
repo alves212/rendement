@@ -86,3 +86,19 @@ production account deletion test only needs a small fictitious verified account
 when the rules and the resumable algorithm have already been covered at scale
 in the emulator. Clearly label emulator-only, SDK-simulated and real Firebase
 results in reports.
+
+## Monthly ranking trust model
+
+The monthly TOP 10 ranking uses the explicitly approved trust-between-operators
+model. Each verified operator with a confirmed VISA publishes only their VISA,
+monthly official rendement and update timestamp to the public ranking read
+model. Firestore rules prevent an operator from writing, updating or deleting
+another operator's entry and expose no private production details. The client
+calculates the aggregate from confirmed cloud days, but the project accepts
+that an operator can manipulate their own declared production and that the
+ranking has no independent administrative audit or immutable monthly close.
+
+The ranking must remain Spark-compatible, cost-free and free of Cloud Functions,
+Admin SDK usage in the frontend, paid services and billing activation. Future
+changes must preserve the disclosure: `Classement basé sur les données
+déclarées par les opérateurs.`

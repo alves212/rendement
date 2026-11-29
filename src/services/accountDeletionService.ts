@@ -13,6 +13,7 @@ import {
   onSnapshot,
 } from 'firebase/firestore'
 import type { OperatorProfile } from '../types/operator'
+import { clearRankingMonths, deleteOperatorRankingEntries } from './monthlyRankingService'
 import { retireOperatorIdentity } from './operatorProfileService'
 
 export const ACCOUNT_DELETION_BATCH_SIZE = 450
@@ -151,6 +152,8 @@ export async function deleteAccountDocuments(
   }
 
   if (operatorProfile) {
+    await deleteOperatorRankingEntries(db, operatorProfile.visa)
+    clearRankingMonths(userId)
     await retireOperatorIdentity(db, userId)
   }
 

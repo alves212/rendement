@@ -234,6 +234,14 @@ describe('Firestore isolation and validation rules', () => {
       visa: 'ABC',
       createdAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
     }))
+
+    await assertFails(setDoc(doc(validOwner, 'visas/QWE'), {
+      uid: 'visa-immutable',
+      visa: 'QWE',
+      status: 'active',
+      createdAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+      retiredAt: null,
+    }))
   })
 
   it('allows only one winner when two verified users reserve the same VISA concurrently', async () => {
@@ -265,5 +273,72 @@ describe('Firestore isolation and validation rules', () => {
     expect((await getDoc(doc(owner, 'users/visa-retired/profile/identity'))).exists()).toBe(false)
     await expect(reserveOperatorVisa(testEnv.authenticatedContext('visa-reuse', { email_verified: true }).firestore(), 'visa-reuse', profile.visa))
       .rejects.toThrow('Ce visa est déjà utilisé.')
+  })
+
+  it('allows verified profile owners to publish one private-minimal ranking entry', async () => {
+    const owner = testEnv.authenticatedContext('ranking-owner', { email_verified: true }).firestore()
+    await reserveOperatorVisa(owner, 'ranking-owner', 'TOP')
+    const rankingRef = doc(owner, 'rankings/2026-11/entries/TOP')
+
+    await assertSucceeds(setDoc(rankingRef, {
+      visa: 'TOP',
+      rendementOfficiel: 91.66666666666667,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+    }))
+    await assertSucceeds(getDoc(rankingRef))
+
+    const other = testEnv.authenticatedContext('ranking-other', { email_verified: true }).firestore()
+    await reserveOperatorVisa(other, 'ranking-other', 'OTH')
+    await assertSucceeds(getDoc(doc(other, 'rankings/2026-11/entries/TOP')))
+  })
+
+  it('blocks anonymous, unverified, cross-owner and invalid ranking writes', async () => {
+    const owner = testEnv.authenticatedContext('ranking-secure-owner', { email_verified: true }).firestore()
+    await reserveOperatorVisa(owner, 'ranking-secure-owner', 'SEC')
+    const rankingRef = doc(owner, 'rankings/2026-11/entries/SEC')
+    const validEntry = {
+      visa: 'SEC',
+      rendementOfficiel: 90,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+    }
+    await assertSucceeds(setDoc(rankingRef, validEntry))
+
+    await assertFails(setDoc(
+      doc(testEnv.unauthenticatedContext().firestore(), 'rankings/2026-11/entries/SEC'),
+      validEntry,
+    ))
+
+    const unverified = testEnv.authenticatedContext('ranking-unverified', { email_verified: false }).firestore()
+    await assertFails(getDoc(doc(unverified, 'rankings/2026-11/entries/SEC')))
+
+    const other = testEnv.authenticatedContext('ranking-secure-other', { email_verified: true }).firestore()
+    await reserveOperatorVisa(other, 'ranking-secure-other', 'TWO')
+    await assertFails(setDoc(doc(other, 'rankings/2026-11/entries/SEC'), validEntry))
+    await assertFails(setDoc(doc(owner, 'rankings/2026-11/entries/SEC'), { ...validEntry, rendementOfficiel: 100.1 }))
+    await assertFails(setDoc(doc(owner, 'rankings/2026-11/entries/SEC'), { ...validEntry, extra: 'private' }))
+  })
+
+  it('allows account deletion to remove every ranking entry for the confirmed VISA', async () => {
+    const owner = testEnv.authenticatedContext('ranking-delete', { email_verified: true }).firestore()
+    await reserveOperatorVisa(owner, 'ranking-delete', 'DEL')
+    const entry = {
+      visa: 'DEL',
+      rendementOfficiel: 88,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+    }
+    await assertSucceeds(setDoc(doc(owner, 'rankings/2026-10/entries/DEL'), entry))
+    await assertSucceeds(setDoc(doc(owner, 'rankings/2026-11/entries/DEL'), entry))
+    await assertSucceeds(setDoc(doc(owner, 'users/ranking-delete/accountState/deletion'), {
+      status: 'deleting',
+      requestedAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:00:01.000Z')),
+      totalCount: 0,
+      deletedCount: 0,
+    }))
+
+    const { deleteOperatorRankingEntries } = await import('../src/services/monthlyRankingService')
+    await deleteOperatorRankingEntries(owner, 'DEL')
+    expect((await getDoc(doc(owner, 'rankings/2026-10/entries/DEL'))).exists()).toBe(false)
+    expect((await getDoc(doc(owner, 'rankings/2026-11/entries/DEL'))).exists()).toBe(false)
   })
 })
