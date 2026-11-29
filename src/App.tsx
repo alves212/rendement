@@ -12,6 +12,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { AccountPanel } from './components/auth/AccountPanel'
 import { AuthModal } from './components/auth/AuthModal'
 import { ProfileCompletionModal } from './components/auth/ProfileCompletionModal'
+import { MonthlyRanking } from './components/dashboard/MonthlyRanking'
 import { DayList } from './components/DayList'
 import { EditDayModal } from './components/EditDayModal'
 import { KpiCard } from './components/KpiCard'
@@ -25,6 +26,7 @@ import { MigrationDialog } from './components/sync/MigrationDialog'
 import { SyncStatus } from './components/sync/SyncStatus'
 import { useAuth } from './hooks/useAuth'
 import { useCloudSync } from './hooks/useCloudSync'
+import { useMonthlyRanking } from './hooks/useMonthlyRanking'
 import { useOperatorProfile } from './hooks/useOperatorProfile'
 import { useProductionStore } from './store/productionStore'
 import type { ProductionDay } from './types/production'
@@ -96,6 +98,13 @@ export default function App() {
   const visibleDays = historyOpen ? monthDays : monthDays.slice(0, 3)
   const totals = useMemo(() => getTotals(monthDays), [monthDays])
   const band = getRendementBand(totals.rendement)
+  const monthlyRanking = useMonthlyRanking({
+    month: currentMonth,
+    days: activeDays,
+    profile: operatorProfile.profile,
+    syncMode,
+    syncStatus,
+  })
 
   return (
     <main className="min-h-screen overflow-x-hidden bg-ink text-white">
@@ -231,6 +240,14 @@ export default function App() {
             >
               <ChartsPanel days={monthDays} />
             </Suspense>
+            <MonthlyRanking
+              month={currentMonth}
+              entries={monthlyRanking.entries}
+              currentVisa={operatorProfile.profile?.visa ?? null}
+              status={monthlyRanking.status}
+              fromCache={monthlyRanking.fromCache}
+              error={monthlyRanking.error}
+            />
             <PaymentGrid />
             <ShareQrCode />
           </motion.div>
