@@ -103,6 +103,12 @@ Admin SDK usage in the frontend, paid services and billing activation. Future
 changes must preserve the disclosure: `Classement basé sur les données
 déclarées par les opérateurs.`
 
+The configured administrator who owns the confirmed `DAA` VISA has permanent
+read visibility of the TOP 10, even when `settings/ranking.enabled` is false.
+This exception is enforced by Firestore rules and does not grant additional
+write, update or delete permissions over other operators' entries. Common
+operators remain unable to read the ranking while the global setting is off.
+
 ## Ranking administration
 
 Global ranking visibility is controlled by the shared `settings/ranking`

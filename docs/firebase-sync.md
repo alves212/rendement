@@ -71,9 +71,10 @@ keeps Firebase Spark, zero infrastructure cost and no Cloud Function/Admin SDK.
 Global visibility is stored at `settings/ranking` with only `enabled` and
 `updatedAt`. Verified operators may read this small configuration document;
 only the configured administrator may create or update it. When it is disabled,
-the app removes the ranking listener and blocks ranking reads while continuing
-to publish each operator's own aggregate entry. No ranking documents are
-deleted.
+the app removes the ranking listener and blocks ranking reads for common
+operators, while the configured administrator keeps a live ranking listener and
+can inspect the TOP 10. Individual aggregate publication continues normally;
+no ranking documents are deleted.
 
 The protected `settings/administration` document must be provisioned once in
 the Firebase Console with exactly:
