@@ -11,6 +11,7 @@ import {
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { AccountPanel } from './components/auth/AccountPanel'
 import { AuthModal } from './components/auth/AuthModal'
+import { ProfileCompletionModal } from './components/auth/ProfileCompletionModal'
 import { DayList } from './components/DayList'
 import { EditDayModal } from './components/EditDayModal'
 import { KpiCard } from './components/KpiCard'
@@ -24,6 +25,7 @@ import { MigrationDialog } from './components/sync/MigrationDialog'
 import { SyncStatus } from './components/sync/SyncStatus'
 import { useAuth } from './hooks/useAuth'
 import { useCloudSync } from './hooks/useCloudSync'
+import { useOperatorProfile } from './hooks/useOperatorProfile'
 import { useProductionStore } from './store/productionStore'
 import type { ProductionDay } from './types/production'
 import { daysForMonth, getRendementBand, getTotals } from './utils/production'
@@ -38,10 +40,12 @@ const ChartsPanel = lazy(() =>
 export default function App() {
   const reducedMotion = useReducedMotion()
   const auth = useAuth()
-  const cloudSync = useCloudSync()
+  const operatorProfile = useOperatorProfile()
+  const cloudSync = useCloudSync({ profileReady: Boolean(operatorProfile.profile) })
   const [editingDay, setEditingDay] = useState<ProductionDay | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
+  const [profileDeferred, setProfileDeferred] = useState(false)
 
   const {
     addDay,
@@ -62,9 +66,13 @@ export default function App() {
     void auth.initialize()
   }, [auth.initialize])
 
+  useEffect(() => {
+    setProfileDeferred(false)
+  }, [auth.authRevision])
+
   const activeDays = !auth.initialized
     ? []
-    : auth.user?.emailVerified
+    : auth.user?.emailVerified && operatorProfile.profile
       ? syncMode === 'cloud' ? cloudDays : []
       : syncMode === 'cloud' ? cloudDays : days
 
@@ -248,10 +256,21 @@ export default function App() {
           onImportLocal={cloudSync.reopenMigration}
           deletionState={cloudSync.deletionState}
           status={syncStatus}
+          visa={operatorProfile.profile?.visa ?? null}
         />
       ) : (
         <AuthModal open={accountOpen} onClose={() => setAccountOpen(false)} />
       )}
+      <ProfileCompletionModal
+        open={Boolean(auth.user?.emailVerified && operatorProfile.status === 'missing' && !profileDeferred)}
+        initialVisa={operatorProfile.pendingVisa}
+        error={operatorProfile.error}
+        saving={operatorProfile.saving}
+        onSubmit={async (visa) => {
+          await operatorProfile.saveVisa(visa)
+        }}
+        onContinueLocal={() => setProfileDeferred(true)}
+      />
       {cloudSync.migration && (
         <MigrationDialog
           localCount={cloudSync.migration.localDays.length}

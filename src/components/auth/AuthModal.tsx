@@ -2,6 +2,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { KeyRound, LockKeyhole, Mail, ShieldCheck, UserPlus, X } from 'lucide-react'
 import { FormEvent, useEffect, useState } from 'react'
 import { MIN_PASSWORD_LENGTH } from '../../services/authService'
+import { normalizeVisaInput } from '../../services/operatorProfileService'
 import { useAuthStore } from '../../store/authStore'
 
 type AuthMode = 'login' | 'register' | 'reset'
@@ -16,6 +17,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
   const { configured, error, loading, login, register, resetPassword, clearError } = useAuthStore()
   const [mode, setMode] = useState<AuthMode>('login')
   const [email, setEmail] = useState('')
+  const [visa, setVisa] = useState('')
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
   const [message, setMessage] = useState<string | null>(null)
@@ -23,6 +25,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
   useEffect(() => {
     if (!open) return
     setMode('login')
+    setVisa('')
     setMessage(null)
     clearError()
   }, [clearError, open])
@@ -47,7 +50,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
         await login(email, password)
         onClose()
       } else if (mode === 'register') {
-        await register(email, password)
+        await register(email, password, visa)
         setMessage('Vérifiez votre adresse e-mail pour activer la synchronisation.')
       } else {
         await resetPassword(email)
@@ -97,6 +100,28 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
               </div>
             ) : (
               <form className="mt-5 grid gap-3" onSubmit={handleSubmit}>
+                {mode === 'register' && (
+                  <label className="grid min-w-0 gap-2 text-sm font-semibold text-white">
+                    Visa
+                    <input
+                      className="field uppercase"
+                      type="text"
+                      autoComplete="off"
+                      autoCapitalize="characters"
+                      inputMode="text"
+                      maxLength={3}
+                      pattern="[A-Z]{3}"
+                      placeholder="Ex. DAA"
+                      value={visa}
+                      onChange={(event) => setVisa(normalizeVisaInput(event.target.value))}
+                      aria-describedby="visa-help"
+                      required
+                    />
+                    <span id="visa-help" className="text-xs font-normal text-muted">
+                      Votre identifiant opérateur composé de 3 lettres majuscules.
+                    </span>
+                  </label>
+                )}
                 <label className="grid min-w-0 gap-2 text-sm font-semibold text-white">
                   Adresse e-mail
                   <span className="relative">

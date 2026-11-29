@@ -14,6 +14,46 @@ The current implementation uses:
 - Firestore persistent local cache when IndexedDB is available.
 - `users/{uid}/productionDays/{dayId}` documents with stable day IDs.
 
+## Operator VISA
+
+Each verified operator can have one immutable three-letter ASCII identifier.
+The profile is stored privately at `users/{uid}/profile/identity`. The
+exclusive reservation is stored at `visas/{visa}` with only the UID, VISA,
+creation timestamp and lifecycle status. Reservation and profile creation are
+performed in one Firestore transaction; the client does not read a reservation
+owned by another operator. A rejected transaction is translated to
+`Ce visa est déjà utilisé.` without revealing the other account.
+
+The Firestore rules validate `^[A-Z]{3}$`, require a verified owner, bind the
+profile to the reservation with `getAfter()`, and make the confirmed profile
+immutable. Existing verified accounts without a profile receive the French
+profile-completion form before cloud synchronization starts. The pending VISA
+for a just-created account is kept only in session storage until the email is
+verified and the transaction succeeds.
+
+### VISA deletion policy
+
+Account deletion removes the private profile and converts the reservation into
+a minimal `retired` tombstone while the deletion marker is active. Retired
+reservations are intentionally never reusable. This is the safest policy for a
+client-only Spark architecture because Firebase Authentication deletion and a
+Firestore write cannot be one atomic operation without a trusted backend. It
+prevents a second operator from claiming the identifier if the browser loses
+connection between those operations. No email or other personal data is kept
+in the reservation. A future trusted administrative process could compact
+retired tombstones, but that is deliberately outside this free client-only
+implementation.
+
+### Future monthly TOP 10
+
+The current release does not expose global listeners, rankings or individual
+production data. A future ranking should publish only an aggregate read model
+containing `visa`, month key and a server-validated official rendement. The
+source remains each private `productionDays` subcollection; clients must never
+be trusted to submit their own ranking score. With no Cloud Functions on Spark,
+the ranking would require either a controlled administrative batch or a later
+trusted backend decision before becoming public.
+
 In Firebase Console, set the Authentication password policy to require at least 8 characters before enabling the cloud build. The client applies the same minimum before calling Firebase.
 
 The GitHub Pages workflow reads the same six values from repository secrets. Missing secrets deliberately produce a local-only build instead of a broken deployment.

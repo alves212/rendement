@@ -13,6 +13,26 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/users/$(userId)/accountState/deletion).data.status == 'deleting';
     }
 
+    function validVisa(visa) {
+      return visa is string && visa.matches('^[A-Z]{3}$');
+    }
+
+    function validOperatorProfile(data) {
+      return data.keys().hasOnly(['visa', 'createdAt'])
+        && validVisa(data.visa)
+        && data.createdAt is timestamp;
+    }
+
+    function validVisaReservation(data, visa) {
+      return data.keys().hasOnly(['uid', 'visa', 'status', 'createdAt', 'retiredAt'])
+        && data.uid is string
+        && data.visa == visa
+        && validVisa(data.visa)
+        && data.status in ['active', 'retired']
+        && data.createdAt is timestamp
+        && (data.retiredAt == null || data.retiredAt is timestamp);
+    }
+
     function validDeletionState(data) {
       return data.keys().hasOnly([
           'status',
@@ -63,6 +83,52 @@ service cloud.firestore {
         && data.revision is int
         && data.revision >= 1
         && (data.deletedAt == null || (data.deletedAt is timestamp && data.deletedAt >= data.updatedAt));
+    }
+
+    match /visas/{visa} {
+      // Reservation documents are never enumerable or publicly readable.
+      allow read: if verifiedUser(resource.data.uid)
+        && resource.data.uid == request.auth.uid
+        && resource.data.status == 'active';
+
+      allow create: if verifiedUser(request.auth.uid)
+        && !deletionInProgress(request.auth.uid)
+        && validVisa(visa)
+        && validVisaReservation(request.resource.data, visa)
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'active'
+        && request.resource.data.retiredAt == null;
+
+      // The same owner may safely retry the same transaction. No VISA can be
+      // reassigned or changed by an update.
+      allow update: if verifiedUser(request.auth.uid)
+        && deletionInProgress(request.auth.uid)
+        && validVisaReservation(request.resource.data, visa)
+        && resource.data.uid == request.auth.uid
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.visa == resource.data.visa
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.status == 'retired'
+        && request.resource.data.retiredAt is timestamp;
+
+      // VISA reservations are retained as minimal retired tombstones. This
+      // prevents unsafe reuse when Auth deletion and Firestore cleanup cannot
+      // be one atomic operation without a trusted backend.
+      allow delete: if false;
+    }
+
+    match /users/{userId}/profile/identity {
+      allow read: if verifiedUser(userId);
+
+      allow create: if verifiedUser(userId)
+        && !deletionInProgress(userId)
+        && validOperatorProfile(request.resource.data)
+        && getAfter(/databases/$(database)/documents/visas/$(request.resource.data.visa)).data.uid == userId
+        && getAfter(/databases/$(database)/documents/visas/$(request.resource.data.visa)).data.status == 'active';
+
+      // VISA is immutable after confirmation.
+      allow update: if false;
+      allow delete: if verifiedUser(userId) && deletionInProgress(userId);
     }
 
     match /users/{userId}/productionDays/{dayId} {

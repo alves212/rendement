@@ -62,7 +62,7 @@ function mapRecords(snapshot: CloudSnapshot) {
   return new Map(Object.entries(snapshot.records))
 }
 
-export function useCloudSync() {
+export function useCloudSync({ profileReady = true }: { profileReady?: boolean } = {}) {
   const { user, initialized, authRevision } = useAuthStore()
   const {
     activeUserId,
@@ -145,7 +145,7 @@ export function useCloudSync() {
   useEffect(() => {
     if (!initialized) return
 
-    if (!firebaseDb || !user || !user.emailVerified) {
+    if (!firebaseDb || !user || !user.emailVerified || !profileReady) {
       unsubscribeRef.current?.()
       unsubscribeRef.current = null
       firstSnapshotRef.current = false
@@ -269,7 +269,7 @@ export function useCloudSync() {
       unsubscribeRef.current?.()
       unsubscribeRef.current = null
     }
-  }, [activeUserId, authRevision, clearCloudSession, cloudDeletionInProgress, initialized, setCloudMode, setCloudSnapshot, setSyncStatus, syncMode, user])
+  }, [activeUserId, authRevision, clearCloudSession, cloudDeletionInProgress, initialized, profileReady, setCloudMode, setCloudSnapshot, setSyncStatus, syncMode, user])
 
   useEffect(() => {
     if (!firebaseDb || !user || !user.emailVerified || syncMode !== 'cloud' || activeUserId !== user.uid || cloudDeletionInProgress) return
