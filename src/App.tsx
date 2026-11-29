@@ -6,8 +6,11 @@ import {
   RotateCcw,
   ShieldCheck,
   Trash2,
+  UserRound,
 } from 'lucide-react'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { AccountPanel } from './components/auth/AccountPanel'
+import { AuthModal } from './components/auth/AuthModal'
 import { DayList } from './components/DayList'
 import { EditDayModal } from './components/EditDayModal'
 import { KpiCard } from './components/KpiCard'
@@ -16,6 +19,11 @@ import { PaymentGrid } from './components/PaymentGrid'
 import { ProductionForm } from './components/ProductionForm'
 import { RendementMeter } from './components/RendementMeter'
 import { ResetModal } from './components/ResetModal'
+import { ConflictDialog } from './components/sync/ConflictDialog'
+import { MigrationDialog } from './components/sync/MigrationDialog'
+import { SyncStatus } from './components/sync/SyncStatus'
+import { useAuth } from './hooks/useAuth'
+import { useCloudSync } from './hooks/useCloudSync'
 import { useProductionStore } from './store/productionStore'
 import type { ProductionDay } from './types/production'
 import { daysForMonth, getRendementBand, getTotals } from './utils/production'
@@ -29,24 +37,53 @@ const ChartsPanel = lazy(() =>
 
 export default function App() {
   const reducedMotion = useReducedMotion()
+  const auth = useAuth()
+  const cloudSync = useCloudSync()
   const [editingDay, setEditingDay] = useState<ProductionDay | null>(null)
   const [resetOpen, setResetOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
 
   const {
     addDay,
+    cloudDays,
     currentMonth,
     days,
     deleteDay,
     historyOpen,
     moveMonth,
     resetAll,
+    syncMode,
+    syncStatus,
     toggleHistory,
     updateDay,
   } = useProductionStore()
 
+  useEffect(() => {
+    void auth.initialize()
+  }, [auth.initialize])
+
+  const activeDays = !auth.initialized
+    ? []
+    : auth.user?.emailVerified
+      ? syncMode === 'cloud' ? cloudDays : []
+      : syncMode === 'cloud' ? cloudDays : days
+
+  async function handleLogout() {
+    const ready = await cloudSync.prepareForLogout()
+    if (!ready) return false
+    await auth.logout()
+    window.location.reload()
+    return true
+  }
+
+  async function handleAccountDeleted() {
+    await cloudSync.prepareForLogout(true)
+    window.location.reload()
+  }
+
   const monthDays = useMemo(
-    () => daysForMonth(days, currentMonth),
-    [currentMonth, days],
+    () => daysForMonth(activeDays, currentMonth),
+    [activeDays, currentMonth],
   )
   const visibleDays = historyOpen ? monthDays : monthDays.slice(0, 3)
   const totals = useMemo(() => getTotals(monthDays), [monthDays])
@@ -87,17 +124,32 @@ export default function App() {
                 </h1>
               </div>
             </div>
-            <button
-              className="icon-button text-red-200"
-              type="button"
-              aria-label="Réinitialiser les données"
-              onClick={() => setResetOpen(true)}
-            >
-              <RotateCcw size={19} />
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                className="icon-button text-cyan-100"
+                type="button"
+                aria-label={auth.user ? 'Mon compte' : 'Se connecter'}
+                onClick={() => setAccountOpen(true)}
+              >
+                <UserRound size={19} />
+              </button>
+              <button
+                className="icon-button text-red-200"
+                type="button"
+                aria-label="Réinitialiser les données"
+                onClick={() => setResetOpen(true)}
+              >
+                <RotateCcw size={19} />
+              </button>
+            </div>
           </div>
 
-          <MonthSwitcher month={currentMonth} onMove={moveMonth} />
+          <div className="grid gap-2">
+            <MonthSwitcher month={currentMonth} onMove={moveMonth} />
+            <div className="flex justify-end px-2">
+              <SyncStatus status={syncStatus} onClick={() => setAccountOpen(true)} />
+            </div>
+          </div>
         </header>
 
         <AnimatePresence mode="wait">
@@ -186,6 +238,35 @@ export default function App() {
         open={resetOpen}
         onClose={() => setResetOpen(false)}
         onConfirm={resetAll}
+      />
+      {auth.user ? (
+        <AccountPanel
+          open={accountOpen}
+          onClose={() => setAccountOpen(false)}
+          onAccountDeleted={handleAccountDeleted}
+          onLogout={handleLogout}
+          onImportLocal={cloudSync.reopenMigration}
+          deletionState={cloudSync.deletionState}
+          status={syncStatus}
+        />
+      ) : (
+        <AuthModal open={accountOpen} onClose={() => setAccountOpen(false)} />
+      )}
+      {cloudSync.migration && (
+        <MigrationDialog
+          localCount={cloudSync.migration.localDays.length}
+          remoteCount={cloudSync.migration.remoteDays.length}
+          conflicts={cloudSync.migration.conflicts}
+          loading={cloudSync.migrationLoading}
+          onImport={() => void cloudSync.completeMigration('import')}
+          onRemote={() => void cloudSync.completeMigration('remote')}
+          onLater={() => void cloudSync.completeMigration('later')}
+        />
+      )}
+      <ConflictDialog
+        conflict={cloudSync.conflicts[0] ?? null}
+        onKeepLocal={() => cloudSync.resolveConflicts('local')}
+        onKeepRemote={() => cloudSync.resolveConflicts('remote')}
       />
     </main>
   )

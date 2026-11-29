@@ -1,5 +1,6 @@
 import { rendementBands } from '../constants/rendement'
 import type { DayInput, MonthlyTotals, ProductionDay } from '../types/production'
+import { isValidISODate } from './dates'
 
 export const DESCRIPTION_MAX_LENGTH = 150
 
@@ -33,7 +34,7 @@ export function normalizeDay(day: ProductionDay): ProductionDay {
 }
 
 export function validateDay(input: DayInput) {
-  if (!input.date) return 'Choisissez une date.'
+  if (!isValidISODate(input.date)) return 'Choisissez une date valide.'
   if (!Number.isFinite(input.production) || input.production <= 0) {
     return 'La production doit être supérieure à zéro.'
   }

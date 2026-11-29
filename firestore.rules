@@ -1,0 +1,114 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function verifiedUser(userId) {
+      return request.auth != null
+        && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    function deletionInProgress(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/accountState/deletion)
+        && get(/databases/$(database)/documents/users/$(userId)/accountState/deletion).data.status == 'deleting';
+    }
+
+    function validDeletionState(data) {
+      return data.keys().hasOnly([
+          'status',
+          'requestedAt',
+          'updatedAt',
+          'totalCount',
+          'deletedCount'
+        ])
+        && data.status == 'deleting'
+        && data.requestedAt is timestamp
+        && data.updatedAt is timestamp
+        && data.totalCount is int
+        && data.totalCount >= 0
+        && data.deletedCount is int
+        && data.deletedCount >= 0
+        && data.deletedCount <= data.totalCount;
+    }
+
+    function validDay(data, dayId) {
+      return data.keys().hasOnly([
+          'id',
+          'date',
+          'production',
+          'rebus',
+          'rebusR7R8',
+          'description',
+          'createdAt',
+          'updatedAt',
+          'revision',
+          'deletedAt'
+        ])
+        && data.id is string
+        && data.id == dayId
+        && data.date is string
+        && data.date.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$')
+        && data.production is int
+        && data.production > 0
+        && data.rebus is int
+        && data.rebus >= 0
+        && data.rebusR7R8 is int
+        && data.rebusR7R8 >= 0
+        && data.rebus + data.rebusR7R8 <= data.production
+        && data.description is string
+        && data.description.size() <= 150
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp
+        && data.updatedAt >= data.createdAt
+        && data.revision is int
+        && data.revision >= 1
+        && (data.deletedAt == null || (data.deletedAt is timestamp && data.deletedAt >= data.updatedAt));
+    }
+
+    match /users/{userId}/productionDays/{dayId} {
+      allow read: if verifiedUser(userId);
+
+      allow create: if verifiedUser(userId)
+        && !deletionInProgress(userId)
+        && validDay(request.resource.data, dayId)
+        && request.resource.data.revision == 1;
+
+      allow update: if verifiedUser(userId)
+        && !deletionInProgress(userId)
+        && validDay(request.resource.data, dayId)
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.revision == resource.data.revision + 1
+        && request.resource.data.updatedAt > resource.data.updatedAt
+        && (resource.data.deletedAt == null || request.resource.data.deletedAt is timestamp)
+        && (resource.data.deletedAt == null || request.resource.data.deletedAt == resource.data.deletedAt);
+
+      // The app uses tombstones for normal deletes; account deletion may remove own documents after reauthentication.
+      allow delete: if verifiedUser(userId);
+    }
+
+    match /users/{userId}/accountState/deletion {
+      allow read: if verifiedUser(userId);
+
+      allow create: if verifiedUser(userId)
+        && validDeletionState(request.resource.data);
+
+      allow update: if verifiedUser(userId)
+        && validDeletionState(request.resource.data)
+        && request.resource.data.requestedAt == resource.data.requestedAt
+        && request.resource.data.totalCount >= resource.data.totalCount
+        && request.resource.data.deletedCount >= resource.data.deletedCount
+        && request.resource.data.updatedAt > resource.data.updatedAt;
+
+      // The marker is intentionally retained after Authentication deletion.
+      // The UID can no longer authenticate, so it remains inaccessible and
+      // prevents a partially completed client-side cleanup from being mistaken
+      // for a normal account.
+      allow delete: if false;
+    }
+
+    match /users/{userId} {
+      allow read, write: if false;
+    }
+  }
+}

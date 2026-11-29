@@ -1,0 +1,88 @@
+# Rendement Agent Instructions
+
+## Scope
+
+These instructions apply to the Rendement project and its `feature/cloud-sync`
+development workflow. They preserve the existing product requirements: local
+data compatibility, the current rendement formulas, R7/R8, Description,
+payment bands, PWA behavior and the current visual identity.
+
+## Operational autonomy
+
+Within this repository and project scope, the following operations are
+pre-authorized without additional confirmation:
+
+- Read, create, modify, reorganize and test project files.
+- Run terminal commands, development servers and Firebase Emulator Suite.
+- Authenticate test accounts and use isolated browser contexts.
+- Create, edit and delete unequivocally fictitious journeys and test accounts.
+- Clean up fictitious Firestore documents and test data.
+- Fix bugs, refactor code and install justified dependencies.
+- Update, validate and publish secure Firestore rules.
+- Configure GitHub Secrets, commit, push, create pull requests, merge and deploy.
+- Validate GitHub Actions, GitHub Pages and perform a safe rollback when required.
+
+Do not ask for routine approval for an operation already authorized here.
+Continue autonomously until the requested scope is complete, unless a real
+external blocker requires human intervention.
+
+## Non-negotiable limits
+
+- Infrastructure budget must remain exactly 0.00 EUR.
+- The expected maximum is 50 operators.
+- Keep Firebase on the Spark plan.
+- Never enable billing or migrate to Blaze.
+- Never contract paid services.
+- Never delete or overwrite real operator data.
+- Preserve the original local history and the key `rendement-production-v1`.
+- Preserve the official and gross rendement formulas, R7/R8, Description and payment bands.
+- Never weaken security rules or bypass mandatory platform security checks.
+- Never expose passwords, tokens, private keys or other credentials.
+- Never publish a version that has not passed the required technical and security criteria.
+
+## Data safety
+
+- Use only fictitious data for integration and destructive tests.
+- Do not use `localStorage.clear()`.
+- Keep `.env.local` ignored and never print its values.
+- Do not store credentials in source code, tests, documentation, logs or artifacts.
+- Keep local and cloud datasets isolated by authenticated UID.
+- Preserve backups and existing local records during migration and logout.
+
+## Required validation before publication
+
+Run the available checks before commit or deployment:
+
+```text
+npm run typecheck
+npm test
+npm run test:rules
+npm run build
+npm audit --omit=dev
+git diff --check
+```
+
+Also validate a build without Firebase configuration, review the complete diff,
+confirm that production builds do not use emulators, and distinguish real
+Firebase tests from emulator-only tests.
+
+## Human intervention
+
+Ask the user only for an actual external blocker such as CAPTCHA, mandatory
+human verification, an inaccessible authentication code or mailbox, missing
+external permissions, a platform approval that cannot be automated, a proven
+risk to real data, or an operation that would incur cost.
+
+## Proportional release criteria
+
+The project is sized for at most 50 operators and must remain entirely free on
+Firebase Spark. Do not reject publication merely because a physical network
+toggle is unavailable when the official Firestore SDK can simulate the same
+condition with `disableNetwork`, `enableNetwork`, `waitForPendingWrites`,
+`getDocFromServer` and `getDocsFromServer`.
+
+Use the Emulator Suite for destructive and high-volume deletion tests. A real
+production account deletion test only needs a small fictitious verified account
+when the rules and the resumable algorithm have already been covered at scale
+in the emulator. Clearly label emulator-only, SDK-simulated and real Firebase
+results in reports.
