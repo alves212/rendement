@@ -1,16 +1,13 @@
 import {
   collection,
-  collectionGroup,
   deleteDoc,
   doc,
-  getDocsFromServer,
+  getDocFromServer,
   onSnapshot,
-  query,
   serverTimestamp,
   setDoc,
   Timestamp,
   waitForPendingWrites,
-  where,
   writeBatch,
   type Firestore,
   type Unsubscribe,
@@ -154,14 +151,17 @@ export function clearRankingMonths(userId: string) {
   }
 }
 
-export async function deleteOperatorRankingEntries(db: Firestore, visa: string) {
-  const snapshot = await getDocsFromServer(
-    query(collectionGroup(db, 'entries'), where('visa', '==', visa)),
-  )
-
-  for (let offset = 0; offset < snapshot.docs.length; offset += 450) {
+export async function deleteOperatorRankingEntriesForMonths(
+  db: Firestore,
+  visa: string,
+  months: string[],
+) {
+  for (const month of months.filter((value) => /^\d{4}-(0[1-9]|1[0-2])$/.test(value))) {
+    const reference = entryRef(db, month, visa)
+    const snapshot = await getDocFromServer(reference)
+    if (!snapshot.exists()) continue
     const batch = writeBatch(db)
-    snapshot.docs.slice(offset, offset + 450).forEach((rankingDoc) => batch.delete(rankingDoc.ref))
+    batch.delete(reference)
     await batch.commit()
   }
 

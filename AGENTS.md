@@ -102,3 +102,14 @@ The ranking must remain Spark-compatible, cost-free and free of Cloud Functions,
 Admin SDK usage in the frontend, paid services and billing activation. Future
 changes must preserve the disclosure: `Classement basé sur les données
 déclarées par les opérateurs.`
+
+## Ranking administration
+
+Global ranking visibility is controlled by the shared `settings/ranking`
+document. Only the explicitly configured UID owning the confirmed `DAA` VISA,
+with a verified email and active VISA reservation, may change it. The protected
+`settings/administration` mapping is provisioned manually in Firebase Console;
+clients must never guess, create, enumerate or modify that mapping. The initial
+ranking setting is `enabled: true`. When disabled, ranking reads and listeners
+stop for operators while individual aggregate publication and account-deletion
+cleanup continue. Historical ranking documents are preserved.

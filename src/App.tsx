@@ -28,6 +28,8 @@ import { useAuth } from './hooks/useAuth'
 import { useCloudSync } from './hooks/useCloudSync'
 import { useMonthlyRanking } from './hooks/useMonthlyRanking'
 import { useOperatorProfile } from './hooks/useOperatorProfile'
+import { useRankingAdministration } from './hooks/useRankingAdministration'
+import { useRankingVisibility } from './hooks/useRankingVisibility'
 import { useProductionStore } from './store/productionStore'
 import type { ProductionDay } from './types/production'
 import { daysForMonth, getRendementBand, getTotals } from './utils/production'
@@ -63,6 +65,8 @@ export default function App() {
     toggleHistory,
     updateDay,
   } = useProductionStore()
+  const rankingVisibility = useRankingVisibility(operatorProfile.profile, syncMode)
+  const rankingAdministration = useRankingAdministration(operatorProfile.profile)
 
   useEffect(() => {
     void auth.initialize()
@@ -104,6 +108,7 @@ export default function App() {
     profile: operatorProfile.profile,
     syncMode,
     syncStatus,
+    rankingVisible: rankingVisibility.known && rankingVisibility.enabled,
   })
 
   return (
@@ -132,12 +137,17 @@ export default function App() {
               <div className="grid h-12 w-12 place-items-center rounded-2xl bg-gradient-to-br from-emerald-300 to-cyan-300 text-ink shadow-glow">
                 <ShieldCheck size={25} />
               </div>
-              <div>
+              <div className="min-w-0">
                 <p className="text-xs font-bold uppercase tracking-[0.28em] text-muted">
                   Production
                 </p>
-                <h1 className="text-3xl font-black tracking-tight">
-                  Rendement
+                <h1 className="flex min-w-0 items-center gap-2 text-3xl font-black tracking-tight">
+                  <span>Rendement</span>
+                  {auth.user?.emailVerified && operatorProfile.profile?.visa && (
+                    <span className="shrink-0 rounded-full border border-cyan-200/20 bg-cyan-200/10 px-2 py-1 text-xs font-black tracking-[0.16em] text-cyan-100">
+                      {operatorProfile.profile.visa}
+                    </span>
+                  )}
                 </h1>
               </div>
             </div>
@@ -240,14 +250,16 @@ export default function App() {
             >
               <ChartsPanel days={monthDays} />
             </Suspense>
-            <MonthlyRanking
-              month={currentMonth}
-              entries={monthlyRanking.entries}
-              currentVisa={operatorProfile.profile?.visa ?? null}
-              status={monthlyRanking.status}
-              fromCache={monthlyRanking.fromCache}
-              error={monthlyRanking.error}
-            />
+            {rankingVisibility.known && rankingVisibility.enabled && (
+              <MonthlyRanking
+                month={currentMonth}
+                entries={monthlyRanking.entries}
+                currentVisa={operatorProfile.profile?.visa ?? null}
+                status={monthlyRanking.status}
+                fromCache={monthlyRanking.fromCache}
+                error={monthlyRanking.error}
+              />
+            )}
             <PaymentGrid />
             <ShareQrCode />
           </motion.div>
@@ -274,6 +286,12 @@ export default function App() {
           deletionState={cloudSync.deletionState}
           status={syncStatus}
           visa={operatorProfile.profile?.visa ?? null}
+          isAdmin={rankingAdministration.isAdmin}
+          rankingEnabled={rankingVisibility.known ? rankingVisibility.enabled : null}
+          rankingSettingState={rankingVisibility.state}
+          rankingAdminLoading={rankingAdministration.loading}
+          rankingAdminError={rankingAdministration.error}
+          onToggleRanking={(enabled) => void rankingAdministration.toggleRanking(enabled)}
         />
       ) : (
         <AuthModal open={accountOpen} onClose={() => setAccountOpen(false)} />

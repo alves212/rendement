@@ -66,6 +66,29 @@ manipulate their own declared production, which is disclosed in the UI as
 `Classement basé sur les données déclarées par les opérateurs.` The design
 keeps Firebase Spark, zero infrastructure cost and no Cloud Function/Admin SDK.
 
+### Ranking visibility administration
+
+Global visibility is stored at `settings/ranking` with only `enabled` and
+`updatedAt`. Verified operators may read this small configuration document;
+only the configured administrator may create or update it. When it is disabled,
+the app removes the ranking listener and blocks ranking reads while continuing
+to publish each operator's own aggregate entry. No ranking documents are
+deleted.
+
+The protected `settings/administration` document must be provisioned once in
+the Firebase Console with exactly:
+
+```text
+adminUid: <UID real da conta DAA>
+adminVisa: DAA
+```
+
+The UID must be copied from Firebase Authentication for the account that owns
+the confirmed `DAA` VISA. Client rules reject all create, update, delete and
+enumeration attempts on this document. The initial `settings/ranking` document
+must be created with `enabled: true` and a Firestore timestamp in `updatedAt`.
+The client never guesses or assigns the administrator UID.
+
 In Firebase Console, set the Authentication password policy to require at least 8 characters before enabling the cloud build. The client applies the same minimum before calling Firebase.
 
 The GitHub Pages workflow reads the same six values from repository secrets. Missing secrets deliberately produce a local-only build instead of a broken deployment.

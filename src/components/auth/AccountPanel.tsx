@@ -1,11 +1,12 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { BadgeCheck, Cloud, Download, LogOut, MailCheck, RefreshCw, Trash2, X } from 'lucide-react'
+import { BadgeCheck, Cloud, Download, LogOut, MailCheck, RefreshCw, Settings2, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { exportDaysAsJson } from '../../services/productionSyncService'
 import type { AccountDeletionState } from '../../services/accountDeletionService'
 import { useAuthStore } from '../../store/authStore'
 import { useProductionStore } from '../../store/productionStore'
 import type { SyncStatus } from '../../types/sync'
+import type { RankingVisibilityState } from '../../types/ranking'
 
 type AccountPanelProps = {
   open: boolean
@@ -16,6 +17,12 @@ type AccountPanelProps = {
   onImportLocal: () => void
   deletionState: AccountDeletionState | null
   visa: string | null
+  isAdmin: boolean
+  rankingEnabled: boolean | null
+  rankingSettingState: RankingVisibilityState
+  rankingAdminLoading: boolean
+  rankingAdminError: string | null
+  onToggleRanking: (enabled: boolean) => void
 }
 
 function statusLabel(status: SyncStatus) {
@@ -29,7 +36,7 @@ function statusLabel(status: SyncStatus) {
   }[status]
 }
 
-export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImportLocal, status, deletionState, visa }: AccountPanelProps) {
+export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImportLocal, status, deletionState, visa, isAdmin, rankingEnabled, rankingSettingState, rankingAdminLoading, rankingAdminError, onToggleRanking }: AccountPanelProps) {
   const reducedMotion = useReducedMotion()
   const { user, loading, resendVerification, refreshUser, deleteAccount, deletionProgress, error } = useAuthStore()
   const { days, cloudDays, syncError, syncMode } = useProductionStore()
@@ -94,6 +101,40 @@ export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImpo
                 <span className="flex min-w-0 items-center gap-2 text-muted"><BadgeCheck size={16} /> Visa</span>
                 <span className="font-black tracking-[0.18em] text-white">{visa ?? 'À renseigner'}</span>
               </div>
+              {isAdmin && (
+                <section className="grid gap-3 rounded-2xl border border-cyan-200/20 bg-cyan-200/[0.06] p-3" aria-labelledby="administration-title">
+                  <div className="flex items-center gap-2 text-cyan-100">
+                    <Settings2 size={16} aria-hidden="true" />
+                    <h3 id="administration-title" className="text-sm font-black">Administration</h3>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-white">Classement TOP 10</p>
+                      <p className="text-xs text-muted">
+                        {rankingEnabled === null
+                          ? 'Configuration indisponible'
+                          : rankingEnabled
+                            ? 'Visible par tous les opérateurs'
+                            : 'Masqué pour tous les opérateurs'}
+                      </p>
+                    </div>
+                    <button
+                      className={`relative h-7 w-12 shrink-0 rounded-full border transition ${rankingEnabled ? 'border-cyan-200/40 bg-cyan-300/60' : 'border-white/15 bg-white/10'} disabled:cursor-not-allowed disabled:opacity-50`}
+                      type="button"
+                      role="switch"
+                      aria-checked={rankingEnabled === true}
+                      aria-label="Classement TOP 10"
+                      disabled={rankingAdminLoading || rankingEnabled === null}
+                      onClick={() => onToggleRanking(!rankingEnabled)}
+                    >
+                      <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${rankingEnabled ? 'left-6' : 'left-1'}`} />
+                    </button>
+                  </div>
+                  <p className="text-xs text-muted">Ce paramètre s’applique à tous les opérateurs.</p>
+                  {rankingAdminError && <p className="text-xs font-semibold text-red-200" role="alert">{rankingAdminError}</p>}
+                  {rankingSettingState === 'offline' && <p className="text-xs font-semibold text-amber-100">Dernière configuration disponible hors ligne.</p>}
+                </section>
+              )}
               {syncError && <p className="text-sm font-semibold text-red-200" role="alert">{syncError}</p>}
               {!user?.emailVerified && (
                 <div className="grid gap-2">

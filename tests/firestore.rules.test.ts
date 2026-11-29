@@ -34,6 +34,12 @@ beforeAll(async () => {
       port: 8080,
     },
   })
+  await testEnv.withSecurityRulesDisabled(async (context) => {
+    await setDoc(doc(context.firestore(), 'settings/ranking'), {
+      enabled: true,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+    })
+  })
 })
 
 afterAll(async () => {
@@ -336,9 +342,64 @@ describe('Firestore isolation and validation rules', () => {
       deletedCount: 0,
     }))
 
-    const { deleteOperatorRankingEntries } = await import('../src/services/monthlyRankingService')
-    await deleteOperatorRankingEntries(owner, 'DEL')
+    const { deleteOperatorRankingEntriesForMonths } = await import('../src/services/monthlyRankingService')
+    await deleteOperatorRankingEntriesForMonths(owner, 'DEL', ['2026-10', '2026-11'])
     expect((await getDoc(doc(owner, 'rankings/2026-10/entries/DEL'))).exists()).toBe(false)
     expect((await getDoc(doc(owner, 'rankings/2026-11/entries/DEL'))).exists()).toBe(false)
+  })
+
+  it('allows only the configured DAA UID to change ranking visibility', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore()
+      await setDoc(doc(db, 'settings/administration'), {
+        adminUid: 'visa-owner',
+        adminVisa: 'DAA',
+      })
+      await setDoc(doc(db, 'settings/ranking'), {
+        enabled: true,
+        updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+      })
+    })
+
+    const admin = testEnv.authenticatedContext('visa-owner', { email_verified: true }).firestore()
+    await assertSucceeds(getDoc(doc(admin, 'settings/administration')))
+    await assertSucceeds(setDoc(doc(admin, 'settings/ranking'), {
+      enabled: false,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:01:00.000Z')),
+    }))
+
+    const other = testEnv.authenticatedContext('ranking-settings-other', { email_verified: true }).firestore()
+    await reserveOperatorVisa(other, 'ranking-settings-other', 'SET')
+    await assertSucceeds(getDoc(doc(other, 'settings/ranking')))
+    await assertFails(setDoc(doc(other, 'settings/ranking'), {
+      enabled: true,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:02:00.000Z')),
+    }))
+    await assertFails(setDoc(doc(other, 'settings/administration'), {
+      adminUid: 'ranking-settings-other',
+      adminVisa: 'DAA',
+    }))
+  })
+
+  it('blocks ranking reads while hidden but keeps entry writes and history intact', async () => {
+    const admin = testEnv.authenticatedContext('visa-owner', { email_verified: true }).firestore()
+    const entry = doc(admin, 'rankings/2026-11/entries/DAA')
+    await assertSucceeds(setDoc(entry, {
+      visa: 'DAA',
+      rendementOfficiel: 92,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:03:00.000Z')),
+    }))
+    await assertFails(getDoc(entry))
+    await assertSucceeds(setDoc(doc(admin, 'rankings/2025-12/entries/DAA'), {
+      visa: 'DAA',
+      rendementOfficiel: 88,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:04:00.000Z')),
+    }))
+
+    await assertSucceeds(setDoc(doc(admin, 'settings/ranking'), {
+      enabled: true,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:05:00.000Z')),
+    }))
+    await assertSucceeds(getDoc(entry))
   })
 })
