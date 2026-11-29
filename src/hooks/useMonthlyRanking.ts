@@ -20,9 +20,10 @@ type UseMonthlyRankingOptions = {
   profile: OperatorProfile | null
   syncMode: 'local' | 'cloud'
   syncStatus: SyncStatus
+  rankingVisible: boolean
 }
 
-export function useMonthlyRanking({ month, days, profile, syncMode, syncStatus }: UseMonthlyRankingOptions) {
+export function useMonthlyRanking({ month, days, profile, syncMode, syncStatus, rankingVisible }: UseMonthlyRankingOptions) {
   const { user } = useAuthStore()
   const [entries, setEntries] = useState<MonthlyRankingEntry[]>([])
   const [status, setStatus] = useState<MonthlyRankingStatus>('disabled')
@@ -37,7 +38,7 @@ export function useMonthlyRanking({ month, days, profile, syncMode, syncStatus }
   }, [profile?.visa, user?.uid])
 
   useEffect(() => {
-    if (!firebaseDb || !user?.emailVerified || !profile || syncMode !== 'cloud') {
+    if (!firebaseDb || !user?.emailVerified || !profile || syncMode !== 'cloud' || !rankingVisible) {
       setEntries([])
       setStatus('disabled')
       setFromCache(false)
@@ -66,7 +67,7 @@ export function useMonthlyRanking({ month, days, profile, syncMode, syncStatus }
         setError(reason.message || 'Le classement est temporairement indisponible.')
       },
     )
-  }, [month, profile, syncMode, user])
+  }, [month, profile, rankingVisible, syncMode, user])
 
   useEffect(() => {
     if (!firebaseDb || !user?.emailVerified || !profile || syncMode !== 'cloud' || syncStatus !== 'synced') return

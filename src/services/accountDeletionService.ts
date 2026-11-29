@@ -13,7 +13,7 @@ import {
   onSnapshot,
 } from 'firebase/firestore'
 import type { OperatorProfile } from '../types/operator'
-import { clearRankingMonths, deleteOperatorRankingEntries } from './monthlyRankingService'
+import { clearRankingMonths, deleteOperatorRankingEntriesForMonths } from './monthlyRankingService'
 import { retireOperatorIdentity } from './operatorProfileService'
 
 export const ACCOUNT_DELETION_BATCH_SIZE = 450
@@ -24,6 +24,7 @@ export type AccountDeletionState = {
   updatedAt: Timestamp
   totalCount: number
   deletedCount: number
+  rankingMonths?: string[]
 }
 
 export type AccountDeletionProgress = {
@@ -58,7 +59,12 @@ function parseState(value: Record<string, unknown>): AccountDeletionState | null
     return null
   }
 
-  return value as AccountDeletionState
+  return {
+    ...(value as AccountDeletionState),
+    rankingMonths: Array.isArray(value.rankingMonths)
+      ? value.rankingMonths.filter((month): month is string => /^\d{4}-(0[1-9]|1[0-2])$/.test(month))
+      : [],
+  }
 }
 
 export async function getAccountDeletionState(db: Firestore, userId: string) {
@@ -87,6 +93,7 @@ async function ensureDeletionState(db: Firestore, userId: string): Promise<{ sta
 
   const snapshot = await getDocsFromServer(daysRef(db, userId))
   const totalCount = snapshot.size
+  const rankingMonths = Array.from(new Set(snapshot.docs.map((day) => day.data().date).filter((date): date is string => typeof date === 'string').map((date) => date.slice(0, 7))))
 
   await setDoc(
     deletionRef(db, userId),
@@ -96,6 +103,7 @@ async function ensureDeletionState(db: Firestore, userId: string): Promise<{ sta
       updatedAt: serverTimestamp(),
       totalCount,
       deletedCount: 0,
+      rankingMonths,
     },
     { merge: false },
   )
@@ -116,12 +124,17 @@ export async function deleteAccountDocuments(
   const { state, resumed } = await ensureDeletionState(db, userId)
   let deletedCount = state.deletedCount
   let totalCount = state.totalCount
+  const rankingMonths = new Set(state.rankingMonths ?? [])
 
   onProgress?.({ totalCount, deletedCount, remainingCount: Math.max(totalCount - deletedCount, 0), resumed })
 
   while (true) {
     const snapshot = await getDocsFromServer(daysRef(db, userId))
     totalCount = Math.max(totalCount, deletedCount + snapshot.size)
+    snapshot.docs.forEach((day) => {
+      const date = day.data().date
+      if (typeof date === 'string') rankingMonths.add(date.slice(0, 7))
+    })
     if (snapshot.empty) break
 
     const batch = writeBatch(db)
@@ -137,6 +150,7 @@ export async function deleteAccountDocuments(
         updatedAt: serverTimestamp(),
         totalCount,
         deletedCount,
+        rankingMonths: Array.from(rankingMonths),
       },
       { merge: true },
     )
@@ -152,7 +166,7 @@ export async function deleteAccountDocuments(
   }
 
   if (operatorProfile) {
-    await deleteOperatorRankingEntries(db, operatorProfile.visa)
+    await deleteOperatorRankingEntriesForMonths(db, operatorProfile.visa, Array.from(rankingMonths))
     clearRankingMonths(userId)
     await retireOperatorIdentity(db, userId)
   }

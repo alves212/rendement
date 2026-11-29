@@ -16,3 +16,5 @@ export type MonthlyRankingSnapshot = {
   fromCache: boolean
   hasPendingWrites: boolean
 }
+
+export type RankingVisibilityState = 'unknown' | 'enabled' | 'disabled' | 'offline'

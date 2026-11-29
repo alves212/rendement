@@ -62,13 +62,46 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/users/$(request.auth.uid)/profile/identity);
     }
 
+    function validRankingSettings(data) {
+      return data.keys().hasOnly(['enabled', 'updatedAt'])
+        && data.enabled is bool
+        && data.updatedAt is timestamp;
+    }
+
+    function validAdministrationSettings(data) {
+      return data.keys().hasOnly(['adminUid', 'adminVisa'])
+        && data.adminUid is string
+        && data.adminVisa == 'DAA';
+    }
+
+    function rankingVisibilityEnabled() {
+      return exists(/databases/$(database)/documents/settings/ranking)
+        && validRankingSettings(get(/databases/$(database)/documents/settings/ranking).data)
+        && get(/databases/$(database)/documents/settings/ranking).data.enabled == true;
+    }
+
+    function configuredAdministrator() {
+      return verifiedUser(request.auth.uid)
+        && exists(/databases/$(database)/documents/settings/administration)
+        && validAdministrationSettings(get(/databases/$(database)/documents/settings/administration).data)
+        && get(/databases/$(database)/documents/settings/administration).data.adminUid == request.auth.uid
+        && activeVisaOwner('DAA', request.auth.uid);
+    }
+
+    function deletingVisaOwner(visa) {
+      return verifiedUser(request.auth.uid)
+        && deletionInProgress(request.auth.uid)
+        && activeVisaOwner(visa, request.auth.uid);
+    }
+
     function validDeletionState(data) {
       return data.keys().hasOnly([
           'status',
           'requestedAt',
           'updatedAt',
           'totalCount',
-          'deletedCount'
+          'deletedCount',
+          'rankingMonths'
         ])
         && data.status == 'deleting'
         && data.requestedAt is timestamp
@@ -77,7 +110,9 @@ service cloud.firestore {
         && data.totalCount >= 0
         && data.deletedCount is int
         && data.deletedCount >= 0
-        && data.deletedCount <= data.totalCount;
+        && data.deletedCount <= data.totalCount
+        && (!data.keys().hasAny(['rankingMonths'])
+          || (data.rankingMonths is list && data.rankingMonths.size() <= 120));
     }
 
     function validDay(data, dayId) {
@@ -207,10 +242,29 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    match /settings/administration {
+      // This document is provisioned manually in the Firebase Console. No
+      // client can create, modify, enumerate or delete the administrator map.
+      allow get: if verifiedUser(request.auth.uid)
+        && validAdministrationSettings(resource.data)
+        && resource.data.adminUid == request.auth.uid
+        && activeVisaOwner('DAA', request.auth.uid);
+      allow list, create, update, delete: if false;
+    }
+
+    match /settings/ranking {
+      allow read: if verifiedOperator();
+      allow create, update: if configuredAdministrator()
+        && validRankingSettings(request.resource.data);
+      allow delete: if false;
+    }
+
     match /rankings/{month}/entries/{visa} {
       // Ranking entries contain only a VISA and an aggregate score. They are
       // visible to verified operators with a confirmed profile.
-      allow read: if verifiedOperator() && validRankingMonth(month);
+      allow read: if verifiedOperator()
+        && validRankingMonth(month)
+        && (rankingVisibilityEnabled() || deletingVisaOwner(visa));
 
       allow create, update: if verifiedUser(request.auth.uid)
         && !deletionInProgress(request.auth.uid)
@@ -224,13 +278,5 @@ service cloud.firestore {
         && activeVisaOwner(visa, request.auth.uid);
     }
 
-    // This recursive match enables account deletion to find the operator's
-    // entries with a constrained collection-group query without exposing UIDs.
-    match /{path=**}/entries/{visa} {
-      allow read: if verifiedOperator();
-      allow delete: if verifiedUser(request.auth.uid)
-        && resource.data.visa == visa
-        && activeVisaOwner(visa, request.auth.uid);
-    }
   }
 }
