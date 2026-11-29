@@ -22,7 +22,7 @@ type AuthStore = {
   error: string | null
   deletionProgress: AccountDeletionProgress | null
   initialize: () => Promise<void>
-  register: (email: string, password: string, displayName?: string) => Promise<void>
+  register: (email: string, password: string, visa: string, displayName?: string) => Promise<void>
   login: (email: string, password: string) => Promise<void>
   logout: () => Promise<void>
   resendVerification: () => Promise<void>
@@ -90,10 +90,10 @@ export const useAuthStore = create<AuthStore>((set, get) => ({
 
     return initializationPromise
   },
-  register: async (email, password, displayName) => {
+  register: async (email, password, visa, displayName) => {
     set({ loading: true, error: null })
     try {
-      await registerWithEmail(email.trim(), password, displayName?.trim())
+      await registerWithEmail(email.trim(), password, visa, displayName?.trim())
     } catch (error) {
       const message = error instanceof Error && error.message.startsWith('Le mot de passe')
         ? error.message

@@ -6,8 +6,9 @@ import {
   initializeTestEnvironment,
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
-import { collection, doc, getDocFromServer, getDocsFromServer, Timestamp, writeBatch, setDoc, type Firestore } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocFromServer, getDocsFromServer, Timestamp, writeBatch, setDoc, type Firestore } from 'firebase/firestore'
 import { deleteAccountDocuments } from '../src/services/accountDeletionService'
+import { reserveOperatorVisa } from '../src/services/operatorProfileService'
 
 let testEnv: RulesTestEnvironment
 
@@ -122,5 +123,19 @@ describe('resumable account deletion', () => {
     const remaining = await getDocsFromServer(collection(db, 'users', userId, 'productionDays'))
     expect(result.deletedCount).toBe(451)
     expect(remaining.empty).toBe(true)
+  })
+
+  it('retires the operator VISA together with the production cleanup', async () => {
+    const userId = 'delete-with-visa'
+    const db = testEnv.authenticatedContext(userId, { email_verified: true }).firestore()
+    await seedDays(db, userId, 1)
+    const profile = await reserveOperatorVisa(db, userId, 'DEL')
+
+    const result = await deleteAccountDocuments(db, userId, undefined, {}, profile)
+
+    expect(result.deletedCount).toBe(1)
+    expect((await getDoc(doc(db, 'users', userId, 'profile/identity'))).exists()).toBe(false)
+    await expect(reserveOperatorVisa(testEnv.authenticatedContext('delete-with-visa-other', { email_verified: true }).firestore(), 'delete-with-visa-other', 'DEL'))
+      .rejects.toThrow('Ce visa est déjà utilisé.')
   })
 })

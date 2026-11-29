@@ -15,6 +15,7 @@ import {
 import { firebaseAuth } from '../lib/firebase'
 import { firebaseDb } from '../lib/firebase'
 import { deleteAccountDocuments, type AccountDeletionProgress } from './accountDeletionService'
+import { getOperatorProfile, isValidVisa, savePendingVisa } from './operatorProfileService'
 
 export const MIN_PASSWORD_LENGTH = 8
 
@@ -43,13 +44,18 @@ export async function configureAuthPersistence() {
   await setPersistence(firebaseAuth, browserLocalPersistence)
 }
 
-export async function registerWithEmail(email: string, password: string, displayName?: string) {
+export async function registerWithEmail(email: string, password: string, visa: string, displayName?: string) {
   if (!firebaseAuth) throw new Error('Firebase is not configured.')
   if (password.length < MIN_PASSWORD_LENGTH) {
     throw new Error(`Le mot de passe doit contenir au moins ${MIN_PASSWORD_LENGTH} caractères.`)
   }
+  const normalizedVisa = visa.toUpperCase()
+  if (!isValidVisa(normalizedVisa)) {
+    throw new Error('Le visa doit être composé de trois lettres majuscules.')
+  }
 
   const credential = await createUserWithEmailAndPassword(firebaseAuth, email, password)
+  savePendingVisa(credential.user.uid, normalizedVisa)
   if (displayName) await updateProfile(credential.user, { displayName })
   await sendEmailVerification(credential.user)
   return credential.user
@@ -85,7 +91,8 @@ export async function deleteAccount(password: string, onProgress?: (progress: Ac
   await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password))
 
   if (user.emailVerified) {
-    await deleteAccountDocuments(db, user.uid, onProgress)
+    const profile = await getOperatorProfile(db, user.uid)
+    await deleteAccountDocuments(db, user.uid, onProgress, {}, profile ?? undefined)
   }
   await deleteUser(user)
 }

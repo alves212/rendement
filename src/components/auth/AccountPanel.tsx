@@ -1,5 +1,5 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
-import { Cloud, Download, LogOut, MailCheck, RefreshCw, Trash2, X } from 'lucide-react'
+import { BadgeCheck, Cloud, Download, LogOut, MailCheck, RefreshCw, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { exportDaysAsJson } from '../../services/productionSyncService'
 import type { AccountDeletionState } from '../../services/accountDeletionService'
@@ -15,6 +15,7 @@ type AccountPanelProps = {
   onAccountDeleted: () => Promise<void>
   onImportLocal: () => void
   deletionState: AccountDeletionState | null
+  visa: string | null
 }
 
 function statusLabel(status: SyncStatus) {
@@ -28,7 +29,7 @@ function statusLabel(status: SyncStatus) {
   }[status]
 }
 
-export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImportLocal, status, deletionState }: AccountPanelProps) {
+export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImportLocal, status, deletionState, visa }: AccountPanelProps) {
   const reducedMotion = useReducedMotion()
   const { user, loading, resendVerification, refreshUser, deleteAccount, deletionProgress, error } = useAuthStore()
   const { days, cloudDays, syncError, syncMode } = useProductionStore()
@@ -88,6 +89,10 @@ export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImpo
               <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3 text-sm">
                 <span className="flex min-w-0 items-center gap-2 text-muted"><RefreshCw size={16} /> Synchronisation</span>
                 <span className="text-right font-bold text-white">{statusLabel(status)}</span>
+              </div>
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-3 text-sm">
+                <span className="flex min-w-0 items-center gap-2 text-muted"><BadgeCheck size={16} /> Visa</span>
+                <span className="font-black tracking-[0.18em] text-white">{visa ?? 'À renseigner'}</span>
               </div>
               {syncError && <p className="text-sm font-semibold text-red-200" role="alert">{syncError}</p>}
               {!user?.emailVerified && (

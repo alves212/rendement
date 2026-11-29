@@ -1,6 +1,6 @@
 import fs from 'node:fs'
 import path from 'node:path'
-import { afterAll, beforeAll, describe, it } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import {
   assertFails,
   assertSucceeds,
@@ -8,6 +8,7 @@ import {
   type RulesTestEnvironment,
 } from '@firebase/rules-unit-testing'
 import { deleteDoc, doc, getDoc, setDoc, Timestamp } from 'firebase/firestore'
+import { reserveOperatorVisa, retireOperatorIdentity } from '../src/services/operatorProfileService'
 
 let testEnv: RulesTestEnvironment
 
@@ -186,5 +187,83 @@ describe('Firestore isolation and validation rules', () => {
 
     const otherUser = testEnv.authenticatedContext('user-other', { email_verified: true }).firestore()
     await assertFails(getDoc(doc(otherUser, 'users/user-deleting/accountState/deletion')))
+  })
+
+  it('reserves a VISA and profile atomically without exposing it to another user', async () => {
+    const owner = testEnv.authenticatedContext('visa-owner', { email_verified: true }).firestore()
+    const profile = await reserveOperatorVisa(owner, 'visa-owner', 'daa')
+
+    expect(profile.visa).toBe('DAA')
+    await assertSucceeds(getDoc(doc(owner, 'users/visa-owner/profile/identity')))
+    await assertSucceeds(getDoc(doc(owner, 'visas/DAA')))
+
+    const other = testEnv.authenticatedContext('visa-other', { email_verified: true }).firestore()
+    await assertFails(getDoc(doc(other, 'visas/DAA')))
+    await expect(reserveOperatorVisa(other, 'visa-other', 'DAA')).rejects.toThrow('Ce visa est déjà utilisé.')
+  })
+
+  it('rejects invalid, unverified and immutable VISA identities', async () => {
+    const owner = testEnv.authenticatedContext('visa-invalid', { email_verified: true }).firestore()
+    const reservation = doc(owner, 'visas/123')
+    const profile = doc(owner, 'users/visa-invalid/profile/identity')
+
+    await assertFails(setDoc(reservation, {
+      uid: 'visa-invalid',
+      visa: '123',
+      status: 'active',
+      createdAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+      retiredAt: null,
+    }))
+    await assertFails(setDoc(profile, {
+      visa: 'éAA',
+      createdAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+    }))
+
+    const unverified = testEnv.authenticatedContext('visa-unverified', { email_verified: false }).firestore()
+    await assertFails(setDoc(doc(unverified, 'visas/BBB'), {
+      uid: 'visa-unverified',
+      visa: 'BBB',
+      status: 'active',
+      createdAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+      retiredAt: null,
+    }))
+
+    const validOwner = testEnv.authenticatedContext('visa-immutable', { email_verified: true }).firestore()
+    await reserveOperatorVisa(validOwner, 'visa-immutable', 'XYZ')
+    await assertFails(setDoc(doc(validOwner, 'users/visa-immutable/profile/identity'), {
+      visa: 'ABC',
+      createdAt: Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z')),
+    }))
+  })
+
+  it('allows only one winner when two verified users reserve the same VISA concurrently', async () => {
+    const first = testEnv.authenticatedContext('visa-race-a', { email_verified: true }).firestore()
+    const second = testEnv.authenticatedContext('visa-race-b', { email_verified: true }).firestore()
+    const results = await Promise.allSettled([
+      reserveOperatorVisa(first, 'visa-race-a', 'RAC'),
+      reserveOperatorVisa(second, 'visa-race-b', 'RAC'),
+    ])
+
+    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
+    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1)
+  })
+
+  it('retires the VISA reservation during account deletion and prevents reuse', async () => {
+    const owner = testEnv.authenticatedContext('visa-retired', { email_verified: true }).firestore()
+    const profile = await reserveOperatorVisa(owner, 'visa-retired', 'RET')
+    const firstTimestamp = Timestamp.fromDate(new Date('2026-11-28T00:00:00.000Z'))
+    await assertSucceeds(setDoc(doc(owner, 'users/visa-retired/accountState/deletion'), {
+      status: 'deleting',
+      requestedAt: firstTimestamp,
+      updatedAt: firstTimestamp,
+      totalCount: 0,
+      deletedCount: 0,
+    }))
+
+    await retireOperatorIdentity(owner, 'visa-retired')
+    await assertSucceeds(getDoc(doc(owner, 'users/visa-retired/profile/identity')))
+    expect((await getDoc(doc(owner, 'users/visa-retired/profile/identity'))).exists()).toBe(false)
+    await expect(reserveOperatorVisa(testEnv.authenticatedContext('visa-reuse', { email_verified: true }).firestore(), 'visa-reuse', profile.visa))
+      .rejects.toThrow('Ce visa est déjà utilisé.')
   })
 })

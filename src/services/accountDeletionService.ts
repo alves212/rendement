@@ -12,6 +12,8 @@ import {
   type Unsubscribe,
   onSnapshot,
 } from 'firebase/firestore'
+import type { OperatorProfile } from '../types/operator'
+import { retireOperatorIdentity } from './operatorProfileService'
 
 export const ACCOUNT_DELETION_BATCH_SIZE = 450
 
@@ -108,6 +110,7 @@ export async function deleteAccountDocuments(
   userId: string,
   onProgress?: (progress: AccountDeletionProgress) => void,
   hooks: AccountDeletionHooks = {},
+  operatorProfile?: OperatorProfile,
 ) {
   const { state, resumed } = await ensureDeletionState(db, userId)
   let deletedCount = state.deletedCount
@@ -145,6 +148,10 @@ export async function deleteAccountDocuments(
   const verification = await getDocsFromServer(daysRef(db, userId))
   if (!verification.empty) {
     throw new Error('La vérification serveur a trouvé des journées restantes.')
+  }
+
+  if (operatorProfile) {
+    await retireOperatorIdentity(db, userId)
   }
 
   onProgress?.({ totalCount, deletedCount, remainingCount: 0, resumed })
