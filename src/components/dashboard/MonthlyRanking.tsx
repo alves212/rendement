@@ -11,6 +11,8 @@ type MonthlyRankingProps = {
   status: MonthlyRankingStatus
   fromCache: boolean
   error: string | null
+  isAdmin: boolean
+  rankingEnabled: boolean | null
 }
 
 const medalColors = ['#facc15', '#cbd5e1', '#cd7f32']
@@ -26,7 +28,7 @@ function statusLabel(status: MonthlyRankingStatus, fromCache: boolean) {
   return 'En cours'
 }
 
-export function MonthlyRanking({ month, entries, currentVisa, status, fromCache, error }: MonthlyRankingProps) {
+export function MonthlyRanking({ month, entries, currentVisa, status, fromCache, error, isAdmin, rankingEnabled }: MonthlyRankingProps) {
   const reducedMotion = useReducedMotion()
   const isDisabled = status === 'disabled'
   const isLoading = status === 'loading'
@@ -35,7 +37,7 @@ export function MonthlyRanking({ month, entries, currentVisa, status, fromCache,
 
   return (
     <section className="rounded-3xl border border-white/10 bg-white/[0.055] p-4 backdrop-blur-xl" aria-labelledby="monthly-ranking-title">
-      <div className="mb-4 flex items-start justify-between gap-3">
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
           <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-amber-300/15 text-amber-200">
             <Trophy size={19} aria-hidden="true" />
@@ -45,9 +47,16 @@ export function MonthlyRanking({ month, entries, currentVisa, status, fromCache,
             <p className="truncate text-sm capitalize text-muted">{formatMonth(month)}</p>
           </div>
         </div>
-        <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-muted">
-          {statusLabel(status, fromCache)}
-        </span>
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {isAdmin && rankingEnabled !== null && (
+            <span className="shrink-0 rounded-full border border-cyan-200/20 bg-cyan-200/10 px-2.5 py-1 text-[10px] font-black text-cyan-100">
+              {rankingEnabled ? 'Visible par tous' : 'Visible uniquement par vous'}
+            </span>
+          )}
+          <span className="shrink-0 rounded-full border border-white/10 bg-white/[0.06] px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.14em] text-muted">
+            {statusLabel(status, fromCache)}
+          </span>
+        </div>
       </div>
 
       {isDisabled ? (

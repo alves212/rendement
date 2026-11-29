@@ -67,6 +67,8 @@ export default function App() {
   } = useProductionStore()
   const rankingVisibility = useRankingVisibility(operatorProfile.profile, syncMode)
   const rankingAdministration = useRankingAdministration(operatorProfile.profile)
+  const rankingVisible = rankingAdministration.isAdmin
+    || (rankingVisibility.known && rankingVisibility.enabled)
 
   useEffect(() => {
     void auth.initialize()
@@ -108,7 +110,7 @@ export default function App() {
     profile: operatorProfile.profile,
     syncMode,
     syncStatus,
-    rankingVisible: rankingVisibility.known && rankingVisibility.enabled,
+    rankingVisible,
   })
 
   return (
@@ -250,7 +252,7 @@ export default function App() {
             >
               <ChartsPanel days={monthDays} />
             </Suspense>
-            {rankingVisibility.known && rankingVisibility.enabled && (
+            {rankingVisible && (
               <MonthlyRanking
                 month={currentMonth}
                 entries={monthlyRanking.entries}
@@ -258,6 +260,8 @@ export default function App() {
                 status={monthlyRanking.status}
                 fromCache={monthlyRanking.fromCache}
                 error={monthlyRanking.error}
+                isAdmin={rankingAdministration.isAdmin}
+                rankingEnabled={rankingVisibility.known ? rankingVisibility.enabled : null}
               />
             )}
             <PaymentGrid />

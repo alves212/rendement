@@ -389,9 +389,17 @@ describe('Firestore isolation and validation rules', () => {
       rendementOfficiel: 92,
       updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:03:00.000Z')),
     }))
-    await assertFails(getDoc(entry))
+    await assertSucceeds(getDoc(entry))
+    const other = testEnv.authenticatedContext('ranking-settings-other', { email_verified: true }).firestore()
+    await assertFails(getDoc(doc(other, 'rankings/2026-11/entries/DAA')))
     await assertSucceeds(setDoc(doc(admin, 'rankings/2025-12/entries/DAA'), {
       visa: 'DAA',
+      rendementOfficiel: 88,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:04:00.000Z')),
+    }))
+
+    await assertFails(setDoc(doc(admin, 'rankings/2026-11/entries/SET'), {
+      visa: 'SET',
       rendementOfficiel: 88,
       updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:04:00.000Z')),
     }))

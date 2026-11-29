@@ -261,10 +261,14 @@ service cloud.firestore {
 
     match /rankings/{month}/entries/{visa} {
       // Ranking entries contain only a VISA and an aggregate score. They are
-      // visible to verified operators with a confirmed profile.
+      // visible to verified operators while enabled, or to the configured
+      // administrator even while global visibility is disabled. Account
+      // deletion retains its owner-only cleanup exception.
       allow read: if verifiedOperator()
         && validRankingMonth(month)
-        && (rankingVisibilityEnabled() || deletingVisaOwner(visa));
+        && (rankingVisibilityEnabled()
+          || configuredAdministrator()
+          || deletingVisaOwner(visa));
 
       allow create, update: if verifiedUser(request.auth.uid)
         && !deletionInProgress(request.auth.uid)
