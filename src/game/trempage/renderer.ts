@@ -4,6 +4,7 @@ import { laneY, moldHitboxFor } from './engine'
 export type TrempageSceneImages = {
   lifted: HTMLImageElement | null
   dipped: HTMLImageElement | null
+  victory: HTMLImageElement | null
 }
 
 function drawFallback(context: CanvasRenderingContext2D, width: number, height: number) {
@@ -91,7 +92,10 @@ export function drawTrempageScene(
 ) {
   const { width, height } = state
   context.clearRect(0, 0, width, height)
-  drawApprovedScene(context, state.position === 'lifted' ? images.lifted : images.dipped, width, height)
+  const scene = state.status === 'victory'
+    ? images.victory
+    : state.position === 'lifted' ? images.lifted : images.dipped
+  drawApprovedScene(context, scene, width, height)
   state.bubbles.forEach((bubble) => drawBubble(context, bubble.x, laneY(bubble.lane, height), bubble.radius, time))
   drawCollisionFlash(context, state)
   if (debugHitbox) drawDebugHitbox(context, state)

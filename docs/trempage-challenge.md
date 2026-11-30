@@ -19,11 +19,12 @@ operators.
 - `TrempageChallengeCard`: small dashboard entry below the payment grid.
 - `TrempageChallenge`: responsive modal loaded on demand.
 - `src/game/trempage/engine.ts`: deterministic state, percentage scoring,
-  lanes, difficulty, collision rules and the 120-second victory boundary.
+  lanes, difficulty, collision rules and the 60-second victory boundary.
 - `src/game/trempage/renderer.ts`: Canvas 2D scene that switches between the
-  two approved, identically cropped WebP states. Only dynamic bubbles and the
-  collision flash are rendered over the official scene; the character, arm,
-  rod, mold, tank, drops and ripples are never redrawn by code.
+  two approved gameplay WebP states plus the clean victory WebP scene. Only
+  dynamic bubbles and the collision flash are rendered over gameplay scenes;
+  the character, arm, rod, mold, tank, drops and ripples are never redrawn by
+  code.
 - `src/game/trempage/useTrempageGame.ts`: requestAnimationFrame lifecycle,
   controls, resize handling and visibility pause.
 - `trempageStorage.ts`: device-local record persistence.
@@ -32,17 +33,18 @@ operators.
 
 The current match elapsed time is the only source for the panel progression and
 percentage score. The score interpolates between 0%, 85%, 89%, 91%, 94%,
-96.5% and 100% at 0, 20, 40, 60, 80, 100 and 120 seconds. The external modal
-background changes at exactly 20, 40, 60, 80 and 100 seconds: the original
+96.5% and 100% at 0, 10, 20, 30, 40, 50 and 60 seconds. The external modal
+background changes at exactly 10, 20, 30, 40 and 50 seconds: the original
 dark background is followed by Rouge, Jaune, Vert, Gris and Bleu. The
 transition uses a restrained 550ms crossfade and does not add a visible timer
 or change the official scene images.
 
-At 120 seconds, the engine enters the explicit `victory` state. The match no
+At 60 seconds, the engine enters the explicit `victory` state. The match no
 longer moves or spawns bubbles, the final score is preserved at 100.0%, and
-the modal shows `FÉLICITATIONS !`, the decorative `100%`, the success message
-and a `Rejouer` action. A collision detected in the same frame as the
-120-second boundary has priority, so the player receives `REBUS !` unless the
+the renderer switches to the clean victory scene while the modal shows
+`FÉLICITATIONS !`, the decorative `100%`, the VISA when available, the success
+message and a `Rejouer` action. A collision detected in the same frame as the
+60-second boundary has priority, so the player receives `REBUS !` unless the
 boundary is reached without a collision.
 
 ## Controls
@@ -75,6 +77,8 @@ Vite's development mode and is inactive in production builds.
 
 The record key is `rendement-trempage-challenge-v1`. Authenticated users get a
 UID-scoped suffix so records are not shared between accounts on the same
-browser. Version 1 numeric records are migrated once to the version 2
-percentage envelope using their equivalent survival time (`oldScore / 10`).
-The production key `rendement-production-v1` is never read or modified.
+browser. Version 1 numeric records are migrated to the current percentage
+envelope, and version 2 percentage records from the 120-second curve are
+converted through their equivalent old survival time before recalculation on
+the 60-second curve. The production key `rendement-production-v1` is never
+read or modified.

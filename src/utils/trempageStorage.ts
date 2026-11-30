@@ -1,10 +1,10 @@
-import { scoreAt } from '../game/trempage/engine'
+import { elapsedAtPreviousScore, scoreAt } from '../game/trempage/engine'
 
 export const TREMPAGE_RECORD_KEY = 'rendement-trempage-challenge-v1'
-export const TREMPAGE_RECORD_FORMAT_VERSION = 2
+export const TREMPAGE_RECORD_FORMAT_VERSION = 3
 
 type TrempageRecordEnvelope = {
-  version: typeof TREMPAGE_RECORD_FORMAT_VERSION
+  version: number
   record: number
 }
 
@@ -38,6 +38,11 @@ export function getTrempageRecord(userId?: string | null) {
       const envelope = JSON.parse(raw) as Partial<TrempageRecordEnvelope>
       if (envelope.version === TREMPAGE_RECORD_FORMAT_VERSION && isValidRecord(envelope.record)) {
         return envelope.record
+      }
+      if (envelope.version === 2 && isValidRecord(envelope.record)) {
+        const migratedRecord = scoreAt(elapsedAtPreviousScore(envelope.record))
+        saveRecordEnvelope(migratedRecord, userId)
+        return migratedRecord
       }
     } catch {
       // Legacy records were stored as plain numeric strings.

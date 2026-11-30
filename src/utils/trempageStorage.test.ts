@@ -34,17 +34,32 @@ describe('Trempage Challenge local record', () => {
   it('keeps a dedicated versioned key', () => {
     expect(TREMPAGE_RECORD_KEY).toBe('rendement-trempage-challenge-v1')
     expect(TREMPAGE_RECORD_KEY).not.toBe('rendement-production-v1')
-    expect(TREMPAGE_RECORD_FORMAT_VERSION).toBe(2)
+    expect(TREMPAGE_RECORD_FORMAT_VERSION).toBe(3)
   })
 
   it.each([
-    [200, 85],
-    [400, 89],
-    [600, 91],
-    [800, 94],
-    [1000, 96.5],
+    [200, 89],
+    [400, 94],
+    [600, 100],
+    [800, 100],
+    [1000, 100],
   ])('migrates legacy record %s to %s percent', (legacyScore, expected) => {
     records.set(TREMPAGE_RECORD_KEY, String(legacyScore))
+
+    expect(getTrempageRecord()).toBe(expected)
+    expect(JSON.parse(records.get(TREMPAGE_RECORD_KEY) ?? '')).toEqual({
+      version: TREMPAGE_RECORD_FORMAT_VERSION,
+      record: expected,
+    })
+  })
+
+  it.each([
+    [85, 89],
+    [89, 94],
+    [91, 100],
+    [96.5, 100],
+  ])('migrates version 2 record %s to %s percent', (legacyRecord, expected) => {
+    records.set(TREMPAGE_RECORD_KEY, JSON.stringify({ version: 2, record: legacyRecord }))
 
     expect(getTrempageRecord()).toBe(expected)
     expect(JSON.parse(records.get(TREMPAGE_RECORD_KEY) ?? '')).toEqual({

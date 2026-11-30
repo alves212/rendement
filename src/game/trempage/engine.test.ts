@@ -16,39 +16,39 @@ describe('Trempage Challenge engine', () => {
     let next = { ...setTrempageStatus(createTrempageState(), 'running'), spawnTimer: 4 }
     for (let index = 0; index < 25; index += 1) next = stepTrempage(next, 0.08)
 
-    expect(next.score).toBeCloseTo(8.5)
+    expect(next.score).toBeCloseTo(17)
     expect(difficultyAt(next.elapsed)).toBeGreaterThan(1)
   })
 
   it.each([
     [0, 0],
-    [10, 42.5],
-    [20, 85],
-    [30, 87],
-    [40, 89],
-    [50, 90],
-    [60, 91],
-    [70, 92.5],
-    [80, 94],
-    [90, 95.25],
-    [100, 96.5],
-    [110, 98.25],
-    [120, 100],
-    [140, 100],
+    [5, 42.5],
+    [10, 85],
+    [15, 87],
+    [20, 89],
+    [25, 90],
+    [30, 91],
+    [35, 92.5],
+    [40, 94],
+    [45, 95.25],
+    [50, 96.5],
+    [55, 98.25],
+    [60, 100],
+    [70, 100],
   ])('interpolates the percentage score at %s seconds', (elapsed, expected) => {
     expect(scoreAt(elapsed)).toBeCloseTo(expected)
   })
 
   it('keeps the score strictly below 100 before victory and never decreases', () => {
     let previous = scoreAt(0)
-    for (let elapsed = 0.5; elapsed < 120; elapsed += 0.5) {
+    for (let elapsed = 0.5; elapsed < 60; elapsed += 0.5) {
       const current = scoreAt(elapsed)
       expect(current).toBeGreaterThan(previous)
       previous = current
     }
 
-    expect(scoreAt(119.99)).toBeLessThan(100)
-    expect(scoreAt(120)).toBe(100)
+    expect(scoreAt(59.99)).toBeLessThan(100)
+    expect(scoreAt(60)).toBe(100)
   })
 
   it('keeps a bubble in the opposite lane avoidable', () => {
@@ -159,35 +159,35 @@ describe('Trempage Challenge engine', () => {
 
   it.each([
     [0, 'original'],
-    [19.99, 'original'],
-    [20, 'rouge'],
-    [39.99, 'rouge'],
-    [40, 'jaune'],
-    [59.99, 'jaune'],
-    [60, 'vert'],
-    [79.99, 'vert'],
-    [80, 'gris'],
-    [99.99, 'gris'],
-    [100, 'bleu'],
-    [119.99, 'bleu'],
-    [120, 'victory'],
+    [9.99, 'original'],
+    [10, 'rouge'],
+    [19.99, 'rouge'],
+    [20, 'jaune'],
+    [29.99, 'jaune'],
+    [30, 'vert'],
+    [39.99, 'vert'],
+    [40, 'gris'],
+    [49.99, 'gris'],
+    [50, 'bleu'],
+    [59.99, 'bleu'],
+    [60, 'victory'],
   ])('maps %s seconds to the expected visual level', (elapsed, level) => {
     expect(trempageVisualLevelAt(elapsed)).toBe(level)
   })
 
   it('does not advance paused time and returns to the original level on restart', () => {
-    const paused = setTrempageStatus({ ...createTrempageState(), elapsed: 62, score: 91.3 }, 'paused')
+    const paused = setTrempageStatus({ ...createTrempageState(), elapsed: 32, score: 91.3 }, 'paused')
 
     expect(stepTrempage(paused, 0.08)).toBe(paused)
     expect(trempageVisualLevelAt(createTrempageState().elapsed)).toBe('original')
   })
 
-  it('wins exactly at 120 seconds and preserves the final score', () => {
-    const state = setTrempageStatus({ ...createTrempageState(), elapsed: 119.96, spawnTimer: 4 }, 'running')
+  it('wins exactly at 60 seconds and preserves the final score', () => {
+    const state = setTrempageStatus({ ...createTrempageState(), elapsed: 59.96, spawnTimer: 4 }, 'running')
     const next = stepTrempage(state, 0.08)
 
     expect(next.status).toBe('victory')
-    expect(next.elapsed).toBe(120)
+    expect(next.elapsed).toBe(60)
     expect(next.score).toBe(100)
     expect(trempageVisualLevelAt(next.elapsed)).toBe('victory')
   })
@@ -196,7 +196,7 @@ describe('Trempage Challenge engine', () => {
     const base = createTrempageState()
     const state = setTrempageStatus({
       ...base,
-      elapsed: 119.96,
+      elapsed: 59.96,
       position: 'lifted',
       spawnTimer: 4,
       bubbles: [{ id: 8, x: base.width * 0.5, lane: 0, radius: 25, speed: 150 }],
@@ -211,7 +211,7 @@ describe('Trempage Challenge engine', () => {
   it('stops movement, spawning and collisions after victory', () => {
     const state = setTrempageStatus({
       ...createTrempageState(),
-      elapsed: 120,
+      elapsed: 60,
       score: 100,
       bubbles: [{ id: 9, x: 480, lane: 0, radius: 25, speed: 150 }],
     }, 'victory')

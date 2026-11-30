@@ -11,7 +11,7 @@ type UseTrempageGameOptions = {
 
 export function useTrempageGame({ canvasRef, onMatchEnd }: UseTrempageGameOptions) {
   const gameRef = useRef(createTrempageState())
-  const imagesRef = useRef<TrempageSceneImages>({ lifted: null, dipped: null })
+  const imagesRef = useRef<TrempageSceneImages>({ lifted: null, dipped: null, victory: null })
   const frameRef = useRef<number | null>(null)
   const lastRef = useRef(0)
   const callbackRef = useRef(onMatchEnd)
@@ -36,6 +36,7 @@ export function useTrempageGame({ canvasRef, onMatchEnd }: UseTrempageGameOption
     const sources = [
       { key: 'lifted' as const, source: `${import.meta.env.BASE_URL}trempage-lever-scene.webp` },
       { key: 'dipped' as const, source: `${import.meta.env.BASE_URL}trempage-tremper-scene.webp` },
+      { key: 'victory' as const, source: `${import.meta.env.BASE_URL}trempage-victory-scene.webp` },
     ]
     const imageElements = sources.map(({ key, source }) => {
       const image = new Image()
