@@ -15,9 +15,9 @@ export type TrempageMoldHitbox = {
 }
 
 const normalizedMoldHitboxes = {
-  // Calibrated against the two 1509x718 scene crops with an inset from the visible silhouette.
-  lifted: { centerX: 0.508, laneY: 0.465, baseY: 0.515, radiusX: 0.05, radiusY: 0.088 },
-  dipped: { centerX: 0.508, laneY: 0.715, baseY: 0.765, radiusX: 0.05, radiusY: 0.088 },
+  // Calibrated against the scene crops at approximately 70% of the visible mold dimensions.
+  lifted: { centerX: 0.508, laneY: 0.465, baseY: 0.515, radiusX: 0.039, radiusY: 0.068 },
+  dipped: { centerX: 0.508, laneY: 0.715, baseY: 0.765, radiusX: 0.039, radiusY: 0.068 },
 } as const
 
 export function createTrempageState(width = 960, height = 540): TrempageGameState {
