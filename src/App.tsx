@@ -25,6 +25,7 @@ import { ConflictDialog } from './components/sync/ConflictDialog'
 import { MigrationDialog } from './components/sync/MigrationDialog'
 import { SyncStatus } from './components/sync/SyncStatus'
 import { useAuth } from './hooks/useAuth'
+import { useAppearanceSettings } from './hooks/useAppearanceSettings'
 import { useCloudSync } from './hooks/useCloudSync'
 import { useMonthlyRanking } from './hooks/useMonthlyRanking'
 import { useOperatorProfile } from './hooks/useOperatorProfile'
@@ -67,6 +68,7 @@ export default function App() {
   } = useProductionStore()
   const rankingVisibility = useRankingVisibility(operatorProfile.profile, syncMode)
   const rankingAdministration = useRankingAdministration(operatorProfile.profile)
+  const appearance = useAppearanceSettings(operatorProfile.profile, rankingAdministration.isAdmin)
   const rankingVisible = rankingAdministration.isAdmin
     || (rankingVisibility.known && rankingVisibility.enabled)
 
@@ -104,8 +106,7 @@ export default function App() {
   const visibleDays = historyOpen ? monthDays : monthDays.slice(0, 3)
   const totals = useMemo(() => getTotals(monthDays), [monthDays])
   const band = getRendementBand(totals.rendementOfficiel)
-  const cardGlowColor = totals.production > 0 ? band.color : '#64748b'
-  const cardGlowOpacity = totals.production > 0 ? 0.2 : 0.1
+  const cardGlowColor = totals.production > 0 ? band?.color ?? null : null
   const monthlyRanking = useMonthlyRanking({
     month: currentMonth,
     days: activeDays,
@@ -195,6 +196,7 @@ export default function App() {
             <RendementMeter
               rendement={totals.rendementOfficiel}
               rendementBrut={totals.rendementBrut}
+              glowIntensity={appearance.effectiveIntensity}
             />
 
             <section className="grid grid-cols-2 gap-3">
@@ -204,7 +206,7 @@ export default function App() {
                 icon={<BarChart3 size={18} />}
                 tone="success"
                 glowColor={cardGlowColor}
-                glowOpacity={cardGlowOpacity}
+                glowIntensity={appearance.effectiveIntensity}
               />
               <KpiCard
                 label="Rebus"
@@ -212,14 +214,14 @@ export default function App() {
                 icon={<Trash2 size={18} />}
                 tone="danger"
                 glowColor={cardGlowColor}
-                glowOpacity={cardGlowOpacity}
+                glowIntensity={appearance.effectiveIntensity}
               />
               <KpiCard
                 label="Conformes"
                 value={totals.conformes}
                 icon={<CheckCircle2 size={18} />}
                 glowColor={cardGlowColor}
-                glowOpacity={cardGlowOpacity}
+                glowIntensity={appearance.effectiveIntensity}
               />
               <KpiCard
                 label="R7/R8"
@@ -227,7 +229,7 @@ export default function App() {
                 icon={<Filter size={18} />}
                 tone="premium"
                 glowColor={cardGlowColor}
-                glowOpacity={cardGlowOpacity}
+                glowIntensity={appearance.effectiveIntensity}
               />
             </section>
 
@@ -236,7 +238,7 @@ export default function App() {
             <div className="flex items-center justify-between">
               <p className="text-sm font-bold text-muted">
                 Couleur active:{' '}
-                <span style={{ color: band.color }}>{band.label}</span>
+                <span style={band ? { color: band.color } : undefined}>{band?.label ?? 'Aucune'}</span>
               </p>
               <motion.button
                 whileTap={{ scale: 0.96 }}
@@ -306,6 +308,11 @@ export default function App() {
           rankingAdminLoading={rankingAdministration.loading}
           rankingAdminError={rankingAdministration.error}
           onToggleRanking={(enabled) => void rankingAdministration.toggleRanking(enabled)}
+          glowIntensity={appearance.effectiveIntensity}
+          glowSyncState={appearance.state}
+          glowSaving={appearance.saving}
+          glowError={appearance.error}
+          onGlowIntensityChange={appearance.changePreviewIntensity}
         />
       ) : (
         <AuthModal open={accountOpen} onClose={() => setAccountOpen(false)} />

@@ -45,14 +45,18 @@ describe('production calculations', () => {
   })
 
   it('keeps the visual palette aligned with official rendement bands', () => {
-    expect(getRendementBand(91.38)).toMatchObject({ label: 'Vert', color: '#22c55e' })
-    expect(getRendementBand(96.49).label).toBe('Gris')
-    expect(getRendementBand(96.5).label).toBe('Bleu')
-    expect(getRendementBand(98.99).label).toBe('Bleu')
-    expect(getRendementBand(99)).toMatchObject({ label: 'Or', color: '#D4AF37' })
-    expect(getRendementBand(99.01).label).toBe('Or')
-    expect(getRendementBand(99.5).label).toBe('Or')
-    expect(getRendementBand(100).label).toBe('Or')
+    expect(getRendementBand(84.99)).toBeNull()
+    expect(getRendementBand(85)?.label).toBe('Rouge')
+    expect(getRendementBand(91.38)?.label).toBe('Vert')
+    expect(getRendementBand(91.38)?.color).toBe('#22c55e')
+    expect(getRendementBand(96.49)?.label).toBe('Gris')
+    expect(getRendementBand(96.5)?.label).toBe('Bleu')
+    expect(getRendementBand(98.99)?.label).toBe('Bleu')
+    expect(getRendementBand(99)?.label).toBe('Or')
+    expect(getRendementBand(99)?.color).toBe('#D4AF37')
+    expect(getRendementBand(99.01)?.label).toBe('Or')
+    expect(getRendementBand(99.5)?.label).toBe('Or')
+    expect(getRendementBand(100)?.label).toBe('Or')
   })
 
   it('keeps the financial payment palette and thresholds unchanged', () => {

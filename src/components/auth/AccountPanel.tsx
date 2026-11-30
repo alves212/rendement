@@ -1,12 +1,15 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { BadgeCheck, Cloud, Download, LogOut, MailCheck, RefreshCw, Settings2, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
+import { rendementBands } from '../../constants/rendement'
 import { exportDaysAsJson } from '../../services/productionSyncService'
 import type { AccountDeletionState } from '../../services/accountDeletionService'
 import { useAuthStore } from '../../store/authStore'
 import { useProductionStore } from '../../store/productionStore'
 import type { SyncStatus } from '../../types/sync'
 import type { RankingVisibilityState } from '../../types/ranking'
+import type { AppearanceSyncState } from '../../types/appearance'
+import { getGlowShadow } from '../../utils/glow'
 
 type AccountPanelProps = {
   open: boolean
@@ -23,6 +26,11 @@ type AccountPanelProps = {
   rankingAdminLoading: boolean
   rankingAdminError: string | null
   onToggleRanking: (enabled: boolean) => void
+  glowIntensity: number
+  glowSyncState: AppearanceSyncState
+  glowSaving: boolean
+  glowError: string | null
+  onGlowIntensityChange: (value: number) => void
 }
 
 function statusLabel(status: SyncStatus) {
@@ -36,13 +44,25 @@ function statusLabel(status: SyncStatus) {
   }[status]
 }
 
-export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImportLocal, status, deletionState, visa, isAdmin, rankingEnabled, rankingSettingState, rankingAdminLoading, rankingAdminError, onToggleRanking }: AccountPanelProps) {
+function glowStatusLabel(state: AppearanceSyncState) {
+  return {
+    default: 'Valeur par défaut',
+    synced: 'Synchronisée',
+    offline: 'Hors ligne · dernière valeur confirmée',
+    saving: 'Synchronisation…',
+    error: 'Erreur de synchronisation',
+  }[state]
+}
+
+export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImportLocal, status, deletionState, visa, isAdmin, rankingEnabled, rankingSettingState, rankingAdminLoading, rankingAdminError, onToggleRanking, glowIntensity, glowSyncState, glowSaving, glowError, onGlowIntensityChange }: AccountPanelProps) {
   const reducedMotion = useReducedMotion()
   const { user, loading, resendVerification, refreshUser, deleteAccount, deletionProgress, error } = useAuthStore()
   const { days, cloudDays, syncError, syncMode } = useProductionStore()
   const [message, setMessage] = useState<string | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [deletePassword, setDeletePassword] = useState('')
+  const [previewBandLabel, setPreviewBandLabel] = useState(rendementBands[0]?.label ?? 'Rouge')
+  const previewBand = rendementBands.find((band) => band.label === previewBandLabel) ?? rendementBands[0]
 
   function downloadExport() {
     const blob = new Blob([exportDaysAsJson(syncMode === 'cloud' ? cloudDays : days)], { type: 'application/json' })
@@ -133,6 +153,57 @@ export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImpo
                   <p className="text-xs text-muted">Ce paramètre s’applique à tous les opérateurs.</p>
                   {rankingAdminError && <p className="text-xs font-semibold text-red-200" role="alert">{rankingAdminError}</p>}
                   {rankingSettingState === 'offline' && <p className="text-xs font-semibold text-amber-100">Dernière configuration disponible hors ligne.</p>}
+                </section>
+              )}
+              {isAdmin && previewBand && (
+                <section className="grid gap-3 rounded-2xl border border-amber-200/20 bg-amber-200/[0.06] p-3" aria-labelledby="appearance-title">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <h3 id="appearance-title" className="text-sm font-black text-white">Intensité lumineuse</h3>
+                      <p className="mt-1 text-xs text-muted">Ce réglage s’applique à tous les opérateurs.</p>
+                    </div>
+                    <output className="shrink-0 text-lg font-black text-amber-100" htmlFor="glow-intensity">{glowIntensity}%</output>
+                  </div>
+                  <input
+                    id="glow-intensity"
+                    className="w-full accent-amber-300"
+                    type="range"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value={glowIntensity}
+                    aria-label="Intensité lumineuse"
+                    onChange={(event) => onGlowIntensityChange(Number(event.target.value))}
+                  />
+                  <div className="flex justify-between text-[11px] font-bold text-muted"><span>0%</span><span>100%</span></div>
+                  <div className="grid gap-2 rounded-2xl border border-white/10 bg-black/10 p-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-[0.16em] text-muted">Prévisualisation</span>
+                      <span className="text-xs font-black" style={{ color: previewBand.color }}>{previewBand.label}</span>
+                    </div>
+                    <div className="flex flex-wrap gap-2" role="group" aria-label="Couleur de prévisualisation">
+                      {rendementBands.map((band) => (
+                        <button
+                          key={band.label}
+                          className={`h-6 w-6 rounded-full border-2 transition ${previewBand.label === band.label ? 'scale-110 border-white' : 'border-transparent opacity-70'}`}
+                          type="button"
+                          aria-label={`Prévisualiser ${band.label}`}
+                          aria-pressed={previewBand.label === band.label}
+                          style={{ backgroundColor: band.color }}
+                          onClick={() => setPreviewBandLabel(band.label)}
+                        />
+                      ))}
+                    </div>
+                    <div
+                      className="flex items-center justify-between rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-sm font-black text-white"
+                      style={{ boxShadow: getGlowShadow(previewBand.color, glowIntensity), transition: 'box-shadow 420ms ease' }}
+                    >
+                      <span>Glow {previewBand.label}</span>
+                      <span>{glowIntensity}%</span>
+                    </div>
+                  </div>
+                  <p className="text-xs font-semibold text-muted" role="status">{glowSaving ? 'Synchronisation…' : glowStatusLabel(glowSyncState)}</p>
+                  {glowError && <p className="text-xs font-semibold text-red-200" role="alert">{glowError}</p>}
                 </section>
               )}
               {syncError && <p className="text-sm font-semibold text-red-200" role="alert">{syncError}</p>}

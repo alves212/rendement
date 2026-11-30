@@ -74,6 +74,19 @@ service cloud.firestore {
         && data.adminVisa == 'DAA';
     }
 
+    function validGlowIntensity(value) {
+      return value is int
+        && value >= 0
+        && value <= 100
+        && value % 5 == 0;
+    }
+
+    function validAppearanceSettings(data) {
+      return data.keys().hasOnly(['glowIntensity', 'updatedAt'])
+        && validGlowIntensity(data.glowIntensity)
+        && data.updatedAt is timestamp;
+    }
+
     function rankingVisibilityEnabled() {
       return exists(/databases/$(database)/documents/settings/ranking)
         && validRankingSettings(get(/databases/$(database)/documents/settings/ranking).data)
@@ -257,6 +270,13 @@ service cloud.firestore {
       allow create, update: if configuredAdministrator()
         && validRankingSettings(request.resource.data);
       allow delete: if false;
+    }
+
+    match /settings/appearance {
+      allow get: if verifiedOperator();
+      allow list, delete: if false;
+      allow create, update: if configuredAdministrator()
+        && validAppearanceSettings(request.resource.data);
     }
 
     match /rankings/{month}/entries/{visa} {

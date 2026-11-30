@@ -113,6 +113,19 @@ The visual rendement palette has an `Or` distinction from 99% through 100%
 inclusive. It is presentation-only: the financial payment palette remains
 unchanged, with Bleu starting at 96.5%, and no new payment tier is created.
 
+Official rendement values below 85% have no visual color, no colored glow and
+no payment prime. The first visual and financial threshold remains Rouge at
+85%; this is independent from the separate `settings/appearance` glow
+intensity configuration.
+
+The global glow intensity is stored at `settings/appearance` as an integer from
+0 to 100 in five-point increments, with a default of 85 and a server timestamp.
+Verified operators with a confirmed profile may read it; only the configured
+administrator owning the active `DAA` VISA may create or update it. The admin
+slider previews locally and writes only after a 650ms debounce. Missing or
+offline configuration falls back to the last cached value or 85, and no new
+Firestore listener or write is created per slider movement.
+
 ## Ranking administration
 
 Global ranking visibility is controlled by the shared `settings/ranking`

@@ -75,6 +75,31 @@ rendement colors used by the badge, progress bar, KPI glow and ranking scores;
 the payment table and its five financial colors remain unchanged, so 99%,
 99.5% and 100% use the same financial tier as 96.5%.
 
+Values below 85% have no visual color, no colored glow and no payment prime.
+The dashboard keeps the numeric rendement and uses a neutral progress display.
+The payment table remains a static reference and is not changed by the visual
+classification.
+
+### Global glow intensity
+
+The global glow configuration is stored independently at
+`settings/appearance`:
+
+```text
+glowIntensity: integer from 0 to 100, in increments of 5
+updatedAt: Firestore server timestamp
+```
+
+The default is `85`. The document is initialized automatically by the
+configured DAA administrator when absent, using a transaction so concurrent
+clients cannot overwrite an existing value. All verified operators with a
+confirmed profile listen to this single document; cached values remain usable
+offline and the client falls back to 85 when no cache exists. The administrator
+slider previews immediately and persists only after a 650ms debounce, avoiding
+one write per pointer movement. Firestore rules validate the exact fields,
+range and increments, and no client can delete or update the document without
+the existing administrator authorization.
+
 ### Ranking visibility administration
 
 Global visibility is stored at `settings/ranking` with only `enabled` and

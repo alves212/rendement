@@ -78,7 +78,7 @@ export function getTotals(days: ProductionDay[]): MonthlyTotals {
 }
 
 export function getRendementBand(rendement: number) {
-  return [...rendementBands].reverse().find((band) => rendement >= band.min) ?? rendementBands[0]
+  return [...rendementBands].reverse().find((band) => rendement >= band.min) ?? null
 }
 
 export function sortDays(days: ProductionDay[]) {

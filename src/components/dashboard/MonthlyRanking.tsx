@@ -96,7 +96,7 @@ export function MonthlyRanking({ month, entries, currentVisa, status, fromCache,
                   {entry.visa}
                   {isCurrentOperator && <span className="ml-2 text-[10px] font-bold tracking-normal text-cyan-100">Vous</span>}
                 </span>
-                <span className="shrink-0 text-right text-sm font-black" style={{ color: band.color }}>
+                <span className="shrink-0 text-right text-sm font-black" style={{ color: band?.color ?? '#94a3b8' }}>
                   {formatScore(entry.rendementOfficiel)}
                 </span>
               </motion.div>

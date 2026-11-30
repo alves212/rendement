@@ -410,4 +410,45 @@ describe('Firestore isolation and validation rules', () => {
     }))
     await assertSucceeds(getDoc(entry))
   })
+
+  it('protects the global appearance intensity and validates its increments', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await deleteDoc(doc(context.firestore(), 'settings/appearance'))
+    })
+
+    const admin = testEnv.authenticatedContext('visa-owner', { email_verified: true }).firestore()
+    const initial = {
+      glowIntensity: 85,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:06:00.000Z')),
+    }
+    await assertSucceeds(setDoc(doc(admin, 'settings/appearance'), initial))
+    await assertSucceeds(getDoc(doc(admin, 'settings/appearance')))
+
+    const other = testEnv.authenticatedContext('ranking-settings-other', { email_verified: true }).firestore()
+    await assertSucceeds(getDoc(doc(other, 'settings/appearance')))
+    await assertFails(setDoc(doc(other, 'settings/appearance'), {
+      ...initial,
+      glowIntensity: 100,
+    }))
+
+    await assertFails(setDoc(doc(admin, 'settings/appearance'), {
+      ...initial,
+      glowIntensity: 83,
+    }))
+    await assertFails(setDoc(doc(admin, 'settings/appearance'), {
+      ...initial,
+      glowIntensity: 105,
+    }))
+    await assertFails(setDoc(doc(admin, 'settings/appearance'), {
+      ...initial,
+      glowIntensity: 85,
+      extra: true,
+    }))
+    await assertFails(deleteDoc(doc(admin, 'settings/appearance')))
+    await assertSucceeds(setDoc(doc(admin, 'settings/appearance'), {
+      ...initial,
+      glowIntensity: 100,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:07:00.000Z')),
+    }))
+  })
 })

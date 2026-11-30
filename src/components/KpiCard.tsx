@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { AnimatedNumber } from './AnimatedNumber'
+import { getGlowShadow } from '../utils/glow'
 
 type KpiCardProps = {
   label: string
@@ -9,8 +10,8 @@ type KpiCardProps = {
   decimals?: number
   icon: ReactNode
   tone?: 'default' | 'success' | 'danger' | 'premium'
-  glowColor?: string
-  glowOpacity?: number
+  glowColor?: string | null
+  glowIntensity?: number
 }
 
 const toneClass = {
@@ -20,24 +21,14 @@ const toneClass = {
   premium: 'from-violet-400/25 to-cyan-300/5',
 }
 
-function hexToRgba(hex: string, alpha: number) {
-  const normalized = hex.replace('#', '')
-  if (!/^[\da-f]{6}$/i.test(normalized)) return `rgba(139, 92, 246, ${alpha})`
-
-  const red = Number.parseInt(normalized.slice(0, 2), 16)
-  const green = Number.parseInt(normalized.slice(2, 4), 16)
-  const blue = Number.parseInt(normalized.slice(4, 6), 16)
-  return `rgba(${red}, ${green}, ${blue}, ${alpha})`
-}
-
-export function KpiCard({ label, value, suffix, decimals, icon, tone = 'default', glowColor, glowOpacity = 0.2 }: KpiCardProps) {
+export function KpiCard({ label, value, suffix, decimals, icon, tone = 'default', glowColor, glowIntensity = 85 }: KpiCardProps) {
   return (
     <motion.article
       layout
       whileTap={{ scale: 0.985 }}
       className={`rounded-2xl border border-white/10 bg-gradient-to-br ${toneClass[tone]} p-4 backdrop-blur`}
       style={{
-        boxShadow: `0 24px 80px ${hexToRgba(glowColor ?? '#8b5cf6', glowOpacity)}`,
+        boxShadow: getGlowShadow(glowColor, glowIntensity),
         transition: 'box-shadow 420ms ease',
       }}
     >
