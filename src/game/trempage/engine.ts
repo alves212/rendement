@@ -1,9 +1,18 @@
 import type { TrempageBubble, TrempageGameState, TrempagePosition } from '../../types/game'
 
 export const TREMPAGE_LANES = [0, 1] as const
-export const TREMPAGE_VICTORY_SECONDS = 120
+export const TREMPAGE_VICTORY_SECONDS = 60
 const MOLD_COLLISION_TOLERANCE_RATIO = 0.006
 const TREMPAGE_SCORE_STOPS = [
+  [0, 0],
+  [10, 85],
+  [20, 89],
+  [30, 91],
+  [40, 94],
+  [50, 96.5],
+  [60, 100],
+] as const
+const PREVIOUS_SCORE_STOPS = [
   [0, 0],
   [20, 85],
   [40, 89],
@@ -65,28 +74,50 @@ export function spawnIntervalAt(elapsed: number) {
 }
 
 export function scoreAt(elapsed: number) {
-  const safeElapsed = Math.min(TREMPAGE_VICTORY_SECONDS, Math.max(0, elapsed))
-  for (let index = 1; index < TREMPAGE_SCORE_STOPS.length; index += 1) {
-    const [endTime, endScore] = TREMPAGE_SCORE_STOPS[index]
-    const [startTime, startScore] = TREMPAGE_SCORE_STOPS[index - 1]
+  return scoreOnStops(elapsed, TREMPAGE_SCORE_STOPS)
+}
+
+export function elapsedAtPreviousScore(score: number) {
+  return elapsedOnStops(score, PREVIOUS_SCORE_STOPS)
+}
+
+export function trempageVisualLevelAt(elapsed: number): TrempageVisualLevel {
+  const safeElapsed = Math.max(0, elapsed)
+  if (safeElapsed >= TREMPAGE_VICTORY_SECONDS) return 'victory'
+  if (safeElapsed >= 50) return 'bleu'
+  if (safeElapsed >= 40) return 'gris'
+  if (safeElapsed >= 30) return 'vert'
+  if (safeElapsed >= 20) return 'jaune'
+  if (safeElapsed >= 10) return 'rouge'
+  return 'original'
+}
+
+function scoreOnStops(elapsed: number, stops: readonly (readonly [number, number])[]) {
+  const safeElapsed = Math.min(stops[stops.length - 1][0], Math.max(0, elapsed))
+  for (let index = 1; index < stops.length; index += 1) {
+    const [endTime, endScore] = stops[index]
+    const [startTime, startScore] = stops[index - 1]
     if (safeElapsed <= endTime) {
       const progress = (safeElapsed - startTime) / (endTime - startTime)
       return startScore + (endScore - startScore) * progress
     }
   }
 
-  return 100
+  return stops[stops.length - 1][1]
 }
 
-export function trempageVisualLevelAt(elapsed: number): TrempageVisualLevel {
-  const safeElapsed = Math.max(0, elapsed)
-  if (safeElapsed >= TREMPAGE_VICTORY_SECONDS) return 'victory'
-  if (safeElapsed >= 100) return 'bleu'
-  if (safeElapsed >= 80) return 'gris'
-  if (safeElapsed >= 60) return 'vert'
-  if (safeElapsed >= 40) return 'jaune'
-  if (safeElapsed >= 20) return 'rouge'
-  return 'original'
+function elapsedOnStops(score: number, stops: readonly (readonly [number, number])[]) {
+  const safeScore = Math.min(stops[stops.length - 1][1], Math.max(0, score))
+  for (let index = 1; index < stops.length; index += 1) {
+    const [endTime, endScore] = stops[index]
+    const [startTime, startScore] = stops[index - 1]
+    if (safeScore <= endScore) {
+      const progress = (safeScore - startScore) / (endScore - startScore)
+      return startTime + (endTime - startTime) * progress
+    }
+  }
+
+  return stops[stops.length - 1][0]
 }
 
 export function moldHitboxFor(position: TrempagePosition, width: number, height: number): TrempageMoldHitbox {

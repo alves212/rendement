@@ -69,6 +69,7 @@ export function TrempageChallenge({ open, record, visa, onRecord, onClose }: Tre
 
   const showPause = state.status === 'running' || state.status === 'paused'
   const overlayVisible = state.status !== 'running'
+  const victory = state.status === 'victory'
   const visualLevel = trempageVisualLevelAt(state.elapsed)
 
   return (
@@ -135,8 +136,8 @@ export function TrempageChallenge({ open, record, visa, onRecord, onClose }: Tre
                 onPointerDown={handleCanvasPointer}
               />
               {overlayVisible && (
-                <div className="pointer-events-none absolute inset-2 grid place-items-center rounded-[1.4rem] sm:inset-5">
-                  <div className="pointer-events-auto grid max-w-sm justify-items-center gap-3 rounded-3xl border border-white/15 bg-[#06111f]/85 px-6 py-5 text-center shadow-2xl backdrop-blur-md">
+                <div className={`pointer-events-none absolute inset-2 rounded-[1.4rem] sm:inset-5 ${victory ? 'flex items-end justify-end p-2 sm:p-4' : 'grid place-items-center'}`}>
+                  <div className={`pointer-events-auto grid justify-items-center gap-3 rounded-3xl border border-white/15 bg-[#06111f]/85 px-6 py-5 text-center shadow-2xl backdrop-blur-md ${victory ? 'w-full max-w-sm lg:w-[40%] lg:max-w-md' : 'max-w-sm'}`}>
                     {state.status === 'idle' && <p className="text-sm font-bold text-slate-200">Évitez les bulles et battez votre record !</p>}
                     {state.status === 'paused' && <p className="text-lg font-black text-white">Pause</p>}
                     {state.status === 'gameover' && (

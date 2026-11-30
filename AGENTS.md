@@ -140,17 +140,20 @@ The game uses a lazy-loaded Canvas 2D engine and local resources. It performs
 no Firestore reads or writes during a match. Only the individual percentage
 high score is stored locally under `rendement-trempage-challenge-v1` (with a
 UID suffix for authenticated accounts); the production key and local
-production history are never touched. The PWA precaches both approved scene
-WebP assets for offline play. The game pauses on hidden tabs and releases its
-animation loop and listeners when closed. The current match has an explicit
-`victory` state at 120 seconds, with a linear score progression through 85%,
-89%, 91%, 94%, 96.5% and 100%. Its external modal background progresses
-through Rouge, Jaune, Vert, Gris and Bleu at 20-second boundaries, without
-adding a visible timer or changing the approved scene assets. A collision in
-the same frame as the 120-second boundary takes precedence; otherwise the
-final score is preserved and the player sees the French congratulations
-screen. Legacy numeric records are migrated once to the versioned percentage
-format using their equivalent survival time.
+production history are never touched. The PWA precaches the two gameplay
+scene WebPs and the clean victory WebP for offline play. The game pauses on
+hidden tabs and releases its animation loop and listeners when closed. The
+current match has an explicit `victory` state at 60 seconds, with a linear
+score progression through 85%, 89%, 91%, 94%, 96.5% and 100%. Its external
+modal background progresses through Rouge, Jaune, Vert, Gris and Bleu at
+10-second boundaries, without adding a visible timer or changing the
+approved scene assets. At victory, the renderer uses the clean commemorative
+scene and the React panel keeps the confirmed VISA when available. A
+collision in the same frame as the 60-second boundary takes precedence;
+otherwise the final score is preserved and the player sees the French
+congratulations screen. Legacy numeric and version 2 percentage records are
+migrated to the current versioned percentage format through their equivalent
+survival time.
 
 ## Ranking administration
 
