@@ -1,5 +1,5 @@
 export type TrempagePosition = 'lifted' | 'dipped'
-export type TrempageStatus = 'idle' | 'running' | 'paused' | 'gameover'
+export type TrempageStatus = 'idle' | 'running' | 'paused' | 'gameover' | 'victory'
 
 export type TrempageBubble = {
   id: number

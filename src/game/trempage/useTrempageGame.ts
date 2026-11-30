@@ -6,19 +6,19 @@ import { drawTrempageScene, type TrempageSceneImages } from './renderer'
 
 type UseTrempageGameOptions = {
   canvasRef: RefObject<HTMLCanvasElement | null>
-  onGameOver?: (score: number) => void
+  onMatchEnd?: (score: number, status: 'gameover' | 'victory') => void
 }
 
-export function useTrempageGame({ canvasRef, onGameOver }: UseTrempageGameOptions) {
+export function useTrempageGame({ canvasRef, onMatchEnd }: UseTrempageGameOptions) {
   const gameRef = useRef(createTrempageState())
   const imagesRef = useRef<TrempageSceneImages>({ lifted: null, dipped: null })
   const frameRef = useRef<number | null>(null)
   const lastRef = useRef(0)
-  const callbackRef = useRef(onGameOver)
+  const callbackRef = useRef(onMatchEnd)
   const [snapshot, setSnapshot] = useState<TrempageGameState>(gameRef.current)
   const [assetsReady, setAssetsReady] = useState(false)
 
-  callbackRef.current = onGameOver
+  callbackRef.current = onMatchEnd
 
   const syncSnapshot = useCallback(() => setSnapshot({ ...gameRef.current, bubbles: [...gameRef.current.bubbles] }), [])
 
@@ -75,7 +75,9 @@ export function useTrempageGame({ canvasRef, onGameOver }: UseTrempageGameOption
         gameRef.current = stepTrempage(gameRef.current, delta)
         if (previousStatus !== gameRef.current.status) {
           syncSnapshot()
-          if (gameRef.current.status === 'gameover') callbackRef.current?.(gameRef.current.score)
+          if (gameRef.current.status === 'gameover' || gameRef.current.status === 'victory') {
+            callbackRef.current?.(gameRef.current.score, gameRef.current.status)
+          }
         } else if (Math.floor(now / 80) !== Math.floor((now - delta * 1000) / 80)) {
           syncSnapshot()
         }
@@ -132,13 +134,13 @@ export function useTrempageGame({ canvasRef, onGameOver }: UseTrempageGameOption
   }, [syncSnapshot])
 
   const togglePosition = useCallback(() => {
-    if (gameRef.current.status === 'idle' || gameRef.current.status === 'gameover') return
+    if (gameRef.current.status === 'idle' || gameRef.current.status === 'gameover' || gameRef.current.status === 'victory') return
     gameRef.current = toggleTrempagePosition(gameRef.current)
     syncSnapshot()
   }, [syncSnapshot])
 
   const setPosition = useCallback((position: TrempagePosition) => {
-    if (gameRef.current.status === 'gameover') return
+    if (gameRef.current.status === 'gameover' || gameRef.current.status === 'victory') return
     gameRef.current = setTrempagePosition(gameRef.current, position)
     syncSnapshot()
   }, [syncSnapshot])

@@ -19,7 +19,7 @@ operators.
 - `TrempageChallengeCard`: small dashboard entry below the payment grid.
 - `TrempageChallenge`: responsive modal loaded on demand.
 - `src/game/trempage/engine.ts`: deterministic state, scoring, lanes,
-  difficulty and collision rules.
+  difficulty, collision rules and the 100-second victory boundary.
 - `src/game/trempage/renderer.ts`: Canvas 2D scene that switches between the
   two approved, identically cropped WebP states. Only dynamic bubbles and the
   collision flash are rendered over the official scene; the character, arm,
@@ -27,6 +27,21 @@ operators.
 - `src/game/trempage/useTrempageGame.ts`: requestAnimationFrame lifecycle,
   controls, resize handling and visibility pause.
 - `trempageStorage.ts`: device-local record persistence.
+
+## Survival progression
+
+The current match elapsed time is the only source for the panel progression.
+The external modal background changes at exactly 20, 40, 60 and 80 seconds:
+the original dark background is followed by Rouge, Jaune, Vert and Bleu. The
+transition uses a restrained 550ms crossfade and does not add a visible timer
+or change the official scene images.
+
+At 100 seconds, the engine enters the explicit `victory` state. The match no
+longer moves or spawns bubbles, the final score is preserved, and the modal
+shows `FÉLICITATIONS !`, `100%`, the success message and a `Rejouer` action.
+A collision detected in the same frame as the 100-second boundary has
+priority, so the player receives `REBUS !` unless the boundary is reached
+without a collision.
 
 ## Controls
 
