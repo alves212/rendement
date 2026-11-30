@@ -109,6 +109,10 @@ This exception is enforced by Firestore rules and does not grant additional
 write, update or delete permissions over other operators' entries. Common
 operators remain unable to read the ranking while the global setting is off.
 
+The visual rendement palette has an `Or` distinction from 99% through 100%
+inclusive. It is presentation-only: the financial payment palette remains
+unchanged, with Bleu starting at 96.5%, and no new payment tier is created.
+
 ## Ranking administration
 
 Global ranking visibility is controlled by the shared `settings/ranking`
