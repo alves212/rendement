@@ -8,13 +8,14 @@ import {
   Trash2,
   UserRound,
 } from 'lucide-react'
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react'
 import { AccountPanel } from './components/auth/AccountPanel'
 import { AuthModal } from './components/auth/AuthModal'
 import { ProfileCompletionModal } from './components/auth/ProfileCompletionModal'
 import { MonthlyRanking } from './components/dashboard/MonthlyRanking'
 import { DayList } from './components/DayList'
 import { EditDayModal } from './components/EditDayModal'
+import { TrempageChallengeCard } from './components/game/TrempageChallengeCard'
 import { KpiCard } from './components/KpiCard'
 import { MonthSwitcher } from './components/MonthSwitcher'
 import { PaymentGrid } from './components/PaymentGrid'
@@ -27,6 +28,7 @@ import { SyncStatus } from './components/sync/SyncStatus'
 import { useAuth } from './hooks/useAuth'
 import { useAppearanceSettings } from './hooks/useAppearanceSettings'
 import { useCloudSync } from './hooks/useCloudSync'
+import { useGameAvailability } from './hooks/useGameAvailability'
 import { useMonthlyRanking } from './hooks/useMonthlyRanking'
 import { useOperatorProfile } from './hooks/useOperatorProfile'
 import { useRankingAdministration } from './hooks/useRankingAdministration'
@@ -35,10 +37,17 @@ import { useProductionStore } from './store/productionStore'
 import type { ProductionDay } from './types/production'
 import { daysForMonth, getRendementBand, getTotals } from './utils/production'
 import { ShareQrCode } from './components/ShareQrCode'
+import { getTrempageRecord, saveTrempageRecord } from './utils/trempageStorage'
 
 const ChartsPanel = lazy(() =>
   import('./components/ChartsPanel').then((module) => ({
     default: module.ChartsPanel,
+  })),
+)
+
+const TrempageChallenge = lazy(() =>
+  import('./components/game/TrempageChallenge').then((module) => ({
+    default: module.TrempageChallenge,
   })),
 )
 
@@ -51,6 +60,8 @@ export default function App() {
   const [resetOpen, setResetOpen] = useState(false)
   const [accountOpen, setAccountOpen] = useState(false)
   const [profileDeferred, setProfileDeferred] = useState(false)
+  const [trempageOpen, setTrempageOpen] = useState(false)
+  const [trempageRecord, setTrempageRecord] = useState(0)
 
   const {
     addDay,
@@ -69,8 +80,23 @@ export default function App() {
   const rankingVisibility = useRankingVisibility(operatorProfile.profile, syncMode)
   const rankingAdministration = useRankingAdministration(operatorProfile.profile)
   const appearance = useAppearanceSettings(operatorProfile.profile, rankingAdministration.isAdmin)
+  const gameAvailability = useGameAvailability(operatorProfile.profile, rankingAdministration.isAdmin)
   const rankingVisible = rankingAdministration.isAdmin
     || (rankingVisibility.known && rankingVisibility.enabled)
+  const gameVisible = rankingAdministration.isAdmin
+    || (gameAvailability.known && gameAvailability.enabled)
+
+  useEffect(() => {
+    setTrempageRecord(getTrempageRecord(auth.user?.uid ?? null))
+  }, [auth.authRevision, auth.user?.uid])
+
+  const handleTrempageRecord = useCallback((score: number) => {
+    setTrempageRecord((current) => {
+      if (score <= current) return current
+      saveTrempageRecord(score, auth.user?.uid ?? null)
+      return score
+    })
+  }, [auth.user?.uid])
 
   useEffect(() => {
     void auth.initialize()
@@ -277,6 +303,7 @@ export default function App() {
               />
             )}
             <PaymentGrid />
+            {gameVisible && <TrempageChallengeCard record={trempageRecord} onPlay={() => setTrempageOpen(true)} />}
             <ShareQrCode />
           </motion.div>
         </AnimatePresence>
@@ -308,6 +335,11 @@ export default function App() {
           rankingAdminLoading={rankingAdministration.loading}
           rankingAdminError={rankingAdministration.error}
           onToggleRanking={(enabled) => void rankingAdministration.toggleRanking(enabled)}
+          gameEnabled={gameAvailability.known ? gameAvailability.enabled : null}
+          gameSettingState={gameAvailability.state}
+          gameAdminLoading={gameAvailability.loading}
+          gameAdminError={gameAvailability.error}
+          onToggleGame={(enabled) => void gameAvailability.toggleGame(enabled)}
           glowIntensity={appearance.effectiveIntensity}
           glowSyncState={appearance.state}
           glowSaving={appearance.saving}
@@ -316,6 +348,16 @@ export default function App() {
         />
       ) : (
         <AuthModal open={accountOpen} onClose={() => setAccountOpen(false)} />
+      )}
+      {trempageOpen && (
+        <Suspense fallback={null}>
+          <TrempageChallenge
+            open={trempageOpen}
+            record={trempageRecord}
+            onRecord={handleTrempageRecord}
+            onClose={() => setTrempageOpen(false)}
+          />
+        </Suspense>
       )}
       <ProfileCompletionModal
         open={Boolean(auth.user?.emailVerified && operatorProfile.status === 'missing' && !profileDeferred)}

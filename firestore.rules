@@ -87,6 +87,12 @@ service cloud.firestore {
         && data.updatedAt is timestamp;
     }
 
+    function validGameSettings(data) {
+      return data.keys().hasOnly(['enabled', 'updatedAt'])
+        && data.enabled is bool
+        && data.updatedAt is timestamp;
+    }
+
     function rankingVisibilityEnabled() {
       return exists(/databases/$(database)/documents/settings/ranking)
         && validRankingSettings(get(/databases/$(database)/documents/settings/ranking).data)
@@ -277,6 +283,13 @@ service cloud.firestore {
       allow list, delete: if false;
       allow create, update: if configuredAdministrator()
         && validAppearanceSettings(request.resource.data);
+    }
+
+    match /settings/game {
+      allow get: if verifiedOperator();
+      allow list, delete: if false;
+      allow create, update: if configuredAdministrator()
+        && validGameSettings(request.resource.data);
     }
 
     match /rankings/{month}/entries/{visa} {

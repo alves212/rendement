@@ -100,6 +100,30 @@ one write per pointer movement. Firestore rules validate the exact fields,
 range and increments, and no client can delete or update the document without
 the existing administrator authorization.
 
+### Trempage Challenge availability
+
+The recreational `Trempage Challenge` uses a separate `settings/game` document:
+
+```text
+enabled: boolean
+updatedAt: server timestamp
+```
+
+The missing-document default is disabled for common operators. A verified
+operator with a confirmed profile can read the setting, while only the
+configured administrator can create or update it. The administrator hook
+initializes a missing document to `enabled: false` and keeps access while the
+setting is disabled, allowing a production smoke test before release to all
+operators. The listener is realtime and uses the existing Firestore cache; no
+polling is introduced.
+
+The game is loaded only when opened. Its Canvas 2D loop, controls, collision
+logic, progressive difficulty and pause behavior are isolated under
+`src/game/trempage`. A match never reads or writes Firestore. The only persisted
+game value is the device-local high score in
+`rendement-trempage-challenge-v1` (UID-scoped when authenticated), and no game
+event is added to production history, ranking, payment or synchronization.
+
 ### Ranking visibility administration
 
 Global visibility is stored at `settings/ranking` with only `enabled` and

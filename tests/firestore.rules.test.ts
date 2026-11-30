@@ -451,4 +451,33 @@ describe('Firestore isolation and validation rules', () => {
       updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:07:00.000Z')),
     }))
   })
+
+  it('protects the global game availability and keeps it independent from player data', async () => {
+    await testEnv.withSecurityRulesDisabled(async (context) => {
+      await deleteDoc(doc(context.firestore(), 'settings/game'))
+    })
+
+    const admin = testEnv.authenticatedContext('visa-owner', { email_verified: true }).firestore()
+    const initial = {
+      enabled: false,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:08:00.000Z')),
+    }
+    await assertSucceeds(setDoc(doc(admin, 'settings/game'), initial))
+    await assertSucceeds(getDoc(doc(admin, 'settings/game')))
+
+    const other = testEnv.authenticatedContext('ranking-settings-other', { email_verified: true }).firestore()
+    await assertSucceeds(getDoc(doc(other, 'settings/game')))
+    await assertFails(setDoc(doc(other, 'settings/game'), { ...initial, enabled: true }))
+    await assertFails(setDoc(doc(admin, 'settings/game'), { ...initial, enabled: 'true' }))
+    await assertFails(setDoc(doc(admin, 'settings/game'), { ...initial, extra: true }))
+    await assertFails(deleteDoc(doc(admin, 'settings/game')))
+
+    const unverified = testEnv.authenticatedContext('game-unverified', { email_verified: false }).firestore()
+    await assertFails(getDoc(doc(unverified, 'settings/game')))
+    await assertFails(getDoc(doc(testEnv.unauthenticatedContext().firestore(), 'settings/game')))
+    await assertSucceeds(setDoc(doc(admin, 'settings/game'), {
+      enabled: true,
+      updatedAt: Timestamp.fromDate(new Date('2026-11-28T00:09:00.000Z')),
+    }))
+  })
 })

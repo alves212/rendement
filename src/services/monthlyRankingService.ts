@@ -99,7 +99,8 @@ export async function publishMonthlyRankingEntry(
   const reference = entryRef(db, month, profile.visa)
 
   if (totals.production === 0) {
-    await deleteDoc(reference)
+    const snapshot = await getDocFromServer(reference)
+    if (snapshot.exists()) await deleteDoc(reference)
   } else {
     await setDoc(reference, {
       visa: profile.visa,

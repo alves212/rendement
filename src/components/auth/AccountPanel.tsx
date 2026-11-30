@@ -9,6 +9,7 @@ import { useProductionStore } from '../../store/productionStore'
 import type { SyncStatus } from '../../types/sync'
 import type { RankingVisibilityState } from '../../types/ranking'
 import type { AppearanceSyncState } from '../../types/appearance'
+import type { GameSettingState } from '../../types/game'
 import { getGlowShadow } from '../../utils/glow'
 
 type AccountPanelProps = {
@@ -26,6 +27,11 @@ type AccountPanelProps = {
   rankingAdminLoading: boolean
   rankingAdminError: string | null
   onToggleRanking: (enabled: boolean) => void
+  gameEnabled: boolean | null
+  gameSettingState: GameSettingState
+  gameAdminLoading: boolean
+  gameAdminError: string | null
+  onToggleGame: (enabled: boolean) => void
   glowIntensity: number
   glowSyncState: AppearanceSyncState
   glowSaving: boolean
@@ -54,7 +60,7 @@ function glowStatusLabel(state: AppearanceSyncState) {
   }[state]
 }
 
-export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImportLocal, status, deletionState, visa, isAdmin, rankingEnabled, rankingSettingState, rankingAdminLoading, rankingAdminError, onToggleRanking, glowIntensity, glowSyncState, glowSaving, glowError, onGlowIntensityChange }: AccountPanelProps) {
+export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImportLocal, status, deletionState, visa, isAdmin, rankingEnabled, rankingSettingState, rankingAdminLoading, rankingAdminError, onToggleRanking, gameEnabled, gameSettingState, gameAdminLoading, gameAdminError, onToggleGame, glowIntensity, glowSyncState, glowSaving, glowError, onGlowIntensityChange }: AccountPanelProps) {
   const reducedMotion = useReducedMotion()
   const { user, loading, resendVerification, refreshUser, deleteAccount, deletionProgress, error } = useAuthStore()
   const { days, cloudDays, syncError, syncMode } = useProductionStore()
@@ -153,6 +159,32 @@ export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImpo
                   <p className="text-xs text-muted">Ce paramètre s’applique à tous les opérateurs.</p>
                   {rankingAdminError && <p className="text-xs font-semibold text-red-200" role="alert">{rankingAdminError}</p>}
                   {rankingSettingState === 'offline' && <p className="text-xs font-semibold text-amber-100">Dernière configuration disponible hors ligne.</p>}
+                  <div className="mt-1 flex items-center justify-between gap-3 border-t border-white/10 pt-3">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-white">Trempage Challenge</p>
+                      <p className="text-xs text-muted">Autoriser les opérateurs à accéder au jeu.</p>
+                    </div>
+                    <button
+                      className={`relative h-7 w-12 shrink-0 rounded-full border transition ${gameEnabled ? 'border-cyan-200/40 bg-cyan-300/60' : 'border-white/15 bg-white/10'} disabled:cursor-not-allowed disabled:opacity-50`}
+                      type="button"
+                      role="switch"
+                      aria-checked={gameEnabled === true}
+                      aria-label="Trempage Challenge"
+                      disabled={gameAdminLoading || gameEnabled === null}
+                      onClick={() => onToggleGame(!gameEnabled)}
+                    >
+                      <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition ${gameEnabled ? 'left-6' : 'left-1'}`} />
+                    </button>
+                  </div>
+                  <p className="text-xs font-semibold text-muted">
+                    {gameEnabled === null
+                      ? 'Configuration indisponible'
+                      : gameEnabled
+                        ? 'Activé'
+                        : 'Désactivé'}
+                  </p>
+                  {gameSettingState === 'offline' && <p className="text-xs font-semibold text-amber-100">Dernière configuration disponible hors ligne.</p>}
+                  {gameAdminError && <p className="text-xs font-semibold text-red-200" role="alert">{gameAdminError}</p>}
                 </section>
               )}
               {isAdmin && previewBand && (
