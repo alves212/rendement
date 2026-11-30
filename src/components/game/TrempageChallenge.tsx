@@ -126,7 +126,7 @@ export function TrempageChallenge({ open, record, visa, onRecord, onClose }: Tre
               </div>
             </header>
 
-            <div className="relative p-2 sm:p-5">
+            <div className={`relative p-2 sm:p-5 ${victory ? 'trempage-victory-stage' : ''}`}>
               <canvas
                 ref={canvasRef}
                 className="block aspect-[1509/718] h-auto max-h-[64vh] w-full rounded-[1.4rem] border-2 border-cyan-200/70 bg-[#071827] object-cover shadow-[0_0_40px_rgba(34,211,238,0.14)]"
@@ -136,8 +136,8 @@ export function TrempageChallenge({ open, record, visa, onRecord, onClose }: Tre
                 onPointerDown={handleCanvasPointer}
               />
               {overlayVisible && (
-                <div className={`pointer-events-none absolute inset-2 rounded-[1.4rem] sm:inset-5 ${victory ? 'flex items-end justify-end p-2 sm:p-4' : 'grid place-items-center'}`}>
-                  <div className={`pointer-events-auto grid justify-items-center gap-3 rounded-3xl border border-white/15 bg-[#06111f]/85 px-6 py-5 text-center shadow-2xl backdrop-blur-md ${victory ? 'w-full max-w-sm lg:w-[40%] lg:max-w-md' : 'max-w-sm'}`}>
+                <div className={`pointer-events-none absolute inset-2 rounded-[1.4rem] sm:inset-5 ${victory ? 'trempage-victory-overlay flex items-end justify-end p-2 sm:p-4' : 'grid place-items-center'}`}>
+                  <div className={`pointer-events-auto grid justify-items-center gap-3 rounded-3xl border border-white/15 bg-[#06111f]/85 px-6 py-5 text-center shadow-2xl backdrop-blur-md ${victory ? 'trempage-victory-panel w-full max-w-sm lg:w-[40%] lg:max-w-md' : 'max-w-sm'}`}>
                     {state.status === 'idle' && <p className="text-sm font-bold text-slate-200">Évitez les bulles et battez votre record !</p>}
                     {state.status === 'paused' && <p className="text-lg font-black text-white">Pause</p>}
                     {state.status === 'gameover' && (
