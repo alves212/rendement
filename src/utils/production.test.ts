@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isValidISODate } from './dates'
-import { chartRows, getTotals, normalizeDay, validateDay } from './production'
+import { chartRows, getRendementBand, getTotals, normalizeDay, validateDay } from './production'
 
 const referenceDay = {
   id: 'reference',
@@ -41,5 +41,9 @@ describe('production calculations', () => {
     expect(validateDay({ date: '2026-11-28', production: 10, rebus: 1, description: 'a'.repeat(150) })).toBeNull()
     expect(validateDay({ date: '2026-11-28', production: 10, rebus: 1, description: 'a'.repeat(151) })).toContain('150')
     expect(chartRows([{ ...referenceDay, rebusR7R8: 0 }])[0].rendementOfficiel).toBe(91.8)
+  })
+
+  it('keeps the visual palette aligned with official rendement bands', () => {
+    expect(getRendementBand(91.38)).toMatchObject({ label: 'Vert', color: '#22c55e' })
   })
 })
