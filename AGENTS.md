@@ -140,7 +140,7 @@ The game uses a lazy-loaded Canvas 2D engine and local resources. It performs
 no Firestore reads or writes during a match. Only the individual high score is
 stored locally under `rendement-trempage-challenge-v1` (with a UID suffix for
 authenticated accounts); the production key and local production history are
-never touched. The PWA precaches the reference WebP asset for offline play.
+never touched. The PWA precaches both approved scene WebP assets for offline play.
 The game pauses on hidden tabs and releases its animation loop and listeners
 when closed.
 

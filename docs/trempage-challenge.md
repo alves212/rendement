@@ -20,9 +20,10 @@ operators.
 - `TrempageChallenge`: responsive modal loaded on demand.
 - `src/game/trempage/engine.ts`: deterministic state, scoring, lanes,
   difficulty and collision rules.
-- `src/game/trempage/renderer.ts`: Canvas 2D scene with the approved visual
-  reference as a cached background and independent animated mold, rod, arm,
-  bubbles, drops and ripples.
+- `src/game/trempage/renderer.ts`: Canvas 2D scene that switches between the
+  two approved, identically cropped WebP states. Only dynamic bubbles and the
+  collision flash are rendered over the official scene; the character, arm,
+  rod, mold, tank, drops and ripples are never redrawn by code.
 - `src/game/trempage/useTrempageGame.ts`: requestAnimationFrame lifecycle,
   controls, resize handling and visibility pause.
 - `trempageStorage.ts`: device-local record persistence.
@@ -35,8 +36,8 @@ control. The modal also exposes pause, resume, replay and quit states.
 
 ## Offline and quotas
 
-The game does not contact Firestore during a match. The reference WebP is
-included in the PWA precache, and the last cached `settings/game` value is used
+The game does not contact Firestore during a match. The two approved scene
+WebPs are included in the PWA precache, and the last cached `settings/game` value is used
 when offline. Scores are not synchronized and no match history is stored.
 This adds no recurring infrastructure cost and remains compatible with the
 Firebase Spark plan.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import type { RefObject } from 'react'
 import type { TrempageGameState, TrempagePosition } from '../../types/game'
 import { createTrempageState, setTrempagePosition, setTrempageStatus, stepTrempage, toggleTrempagePosition } from './engine'
-import { drawTrempageScene } from './renderer'
+import { drawTrempageScene, type TrempageSceneImages } from './renderer'
 
 type UseTrempageGameOptions = {
   canvasRef: RefObject<HTMLCanvasElement | null>
@@ -11,11 +11,12 @@ type UseTrempageGameOptions = {
 
 export function useTrempageGame({ canvasRef, onGameOver }: UseTrempageGameOptions) {
   const gameRef = useRef(createTrempageState())
-  const imageRef = useRef<HTMLImageElement | null>(null)
+  const imagesRef = useRef<TrempageSceneImages>({ lifted: null, dipped: null })
   const frameRef = useRef<number | null>(null)
   const lastRef = useRef(0)
   const callbackRef = useRef(onGameOver)
   const [snapshot, setSnapshot] = useState<TrempageGameState>(gameRef.current)
+  const [assetsReady, setAssetsReady] = useState(false)
 
   callbackRef.current = onGameOver
 
@@ -28,14 +29,22 @@ export function useTrempageGame({ canvasRef, onGameOver }: UseTrempageGameOption
     if (!context) return
 
     let visible = !document.hidden
-    let imageLoaded = false
-    const image = new Image()
-    image.decoding = 'async'
-    image.onload = () => {
-      imageLoaded = true
-      imageRef.current = image
-    }
-    image.src = `${import.meta.env.BASE_URL}trempage-reference.webp`
+    let loadedAssets = 0
+    const sources = [
+      { key: 'lifted' as const, source: `${import.meta.env.BASE_URL}trempage-lever-scene.webp` },
+      { key: 'dipped' as const, source: `${import.meta.env.BASE_URL}trempage-tremper-scene.webp` },
+    ]
+    const imageElements = sources.map(({ key, source }) => {
+      const image = new Image()
+      image.decoding = 'async'
+      image.onload = () => {
+        imagesRef.current[key] = image
+        loadedAssets += 1
+        if (loadedAssets === sources.length) setAssetsReady(true)
+      }
+      image.src = source
+      return image
+    })
 
     const resize = () => {
       const rect = canvas.getBoundingClientRect()
@@ -46,7 +55,7 @@ export function useTrempageGame({ canvasRef, onGameOver }: UseTrempageGameOption
       canvas.height = Math.floor(height * dpr)
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
       gameRef.current = { ...gameRef.current, width, height }
-      drawTrempageScene(context, gameRef.current, performance.now(), imageLoaded ? image : null)
+      drawTrempageScene(context, gameRef.current, performance.now(), imagesRef.current)
     }
 
     const resizeObserver = new ResizeObserver(resize)
@@ -71,7 +80,7 @@ export function useTrempageGame({ canvasRef, onGameOver }: UseTrempageGameOption
           syncSnapshot()
         }
       }
-      drawTrempageScene(context, gameRef.current, now, imageLoaded ? image : null)
+      drawTrempageScene(context, gameRef.current, now, imagesRef.current)
       frameRef.current = requestAnimationFrame(loop)
     }
 
@@ -102,7 +111,9 @@ export function useTrempageGame({ canvasRef, onGameOver }: UseTrempageGameOption
       stopLoop()
       resizeObserver.disconnect()
       document.removeEventListener('visibilitychange', onVisibilityChange)
-      image.onload = null
+      imageElements.forEach((image) => {
+        image.onload = null
+      })
     }
   }, [canvasRef, syncSnapshot])
 
@@ -127,10 +138,10 @@ export function useTrempageGame({ canvasRef, onGameOver }: UseTrempageGameOption
   }, [syncSnapshot])
 
   const setPosition = useCallback((position: TrempagePosition) => {
-    if (gameRef.current.status === 'idle' || gameRef.current.status === 'gameover') return
+    if (gameRef.current.status === 'gameover') return
     gameRef.current = setTrempagePosition(gameRef.current, position)
     syncSnapshot()
   }, [syncSnapshot])
 
-  return { state: snapshot, start, restart, togglePause, togglePosition, setPosition }
+  return { state: snapshot, assetsReady, start, restart, togglePause, togglePosition, setPosition }
 }
