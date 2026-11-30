@@ -354,6 +354,7 @@ export default function App() {
           <TrempageChallenge
             open={trempageOpen}
             record={trempageRecord}
+            visa={operatorProfile.profile?.visa ?? null}
             onRecord={handleTrempageRecord}
             onClose={() => setTrempageOpen(false)}
           />

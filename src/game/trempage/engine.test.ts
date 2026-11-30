@@ -105,6 +105,13 @@ describe('Trempage Challenge engine', () => {
     expect(scaled.tolerance).toBeCloseTo(base.tolerance * 2)
   })
 
+  it('uses approximately 70% of the visible mold dimensions', () => {
+    const hitbox = moldHitboxFor('lifted', 1000, 1000)
+
+    expect(hitbox.radiusX).toBeCloseTo(39)
+    expect(hitbox.radiusY).toBeCloseTo(68)
+  })
+
   it('alternates a newly spawned obstacle when another one is approaching', () => {
     const state = setTrempageStatus({
       ...createTrempageState(),

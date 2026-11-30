@@ -9,6 +9,7 @@ import { formatTrempageScore } from '../../utils/trempageStorage'
 type TrempageChallengeProps = {
   open: boolean
   record: number
+  visa?: string | null
   onRecord: (score: number) => void
   onClose: () => void
 }
@@ -22,7 +23,7 @@ const panelBackgrounds: Record<TrempageVisualLevel, string> = {
   victory: 'linear-gradient(135deg, #38290a 0%, #80631b 52%, #1f2740 100%)',
 }
 
-export function TrempageChallenge({ open, record, onRecord, onClose }: TrempageChallengeProps) {
+export function TrempageChallenge({ open, record, visa, onRecord, onClose }: TrempageChallengeProps) {
   const reducedMotion = useReducedMotion()
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [newRecord, setNewRecord] = useState(false)
@@ -148,6 +149,7 @@ export function TrempageChallenge({ open, record, onRecord, onClose }: TrempageC
                       <>
                         <p className="text-2xl font-black tracking-[0.12em] text-amber-100">FÉLICITATIONS !</p>
                         <p className="font-mono text-6xl font-black tracking-[0.08em] text-[#D4AF37] drop-shadow-[0_0_20px_rgba(212,175,55,0.6)]">100%</p>
+                        {visa && <p className="text-lg font-black uppercase tracking-[0.28em] text-[#D4AF37]">{visa}</p>}
                         <p className="text-sm font-semibold text-slate-100">Vous avez réussi le Trempage Challenge !</p>
                         {newRecord && <p className="text-sm font-black text-amber-200">Nouveau record !</p>}
                       </>
