@@ -32,7 +32,10 @@ export function RendementMeter({ rendement, rendementBrut }: RendementMeterProps
         </div>
         <span
           className="rounded-full px-3 py-1 text-xs font-bold text-white shadow-lg"
-          style={{ backgroundColor: band.color }}
+          style={{
+            backgroundColor: band.color,
+            color: band.label === 'Or' ? '#241b04' : '#fff',
+          }}
         >
           {band.label}
         </span>

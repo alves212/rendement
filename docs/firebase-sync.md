@@ -66,6 +66,15 @@ manipulate their own declared production, which is disclosed in the UI as
 `Classement basé sur les données déclarées par les opérateurs.` The design
 keeps Firebase Spark, zero infrastructure cost and no Cloud Function/Admin SDK.
 
+### Visual Or distinction
+
+The dashboard uses a presentation-only `Or` distinction for official rendement
+values from 99% through 100%, based on the unrounded official score. Values
+from 96.5% to below 99% remain `Bleu`. This distinction affects only the
+rendement colors used by the badge, progress bar, KPI glow and ranking scores;
+the payment table and its five financial colors remain unchanged, so 99%,
+99.5% and 100% use the same financial tier as 96.5%.
+
 ### Ranking visibility administration
 
 Global visibility is stored at `settings/ranking` with only `enabled` and

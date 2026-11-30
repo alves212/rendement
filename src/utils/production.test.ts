@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { paymentColors, paymentTable } from '../constants/payment'
 import { isValidISODate } from './dates'
 import { chartRows, getRendementBand, getTotals, normalizeDay, validateDay } from './production'
 
@@ -45,5 +46,24 @@ describe('production calculations', () => {
 
   it('keeps the visual palette aligned with official rendement bands', () => {
     expect(getRendementBand(91.38)).toMatchObject({ label: 'Vert', color: '#22c55e' })
+    expect(getRendementBand(96.49).label).toBe('Gris')
+    expect(getRendementBand(96.5).label).toBe('Bleu')
+    expect(getRendementBand(98.99).label).toBe('Bleu')
+    expect(getRendementBand(99)).toMatchObject({ label: 'Or', color: '#D4AF37' })
+    expect(getRendementBand(99.01).label).toBe('Or')
+    expect(getRendementBand(99.5).label).toBe('Or')
+    expect(getRendementBand(100).label).toBe('Or')
+  })
+
+  it('keeps the financial payment palette and thresholds unchanged', () => {
+    expect(paymentTable).toEqual([
+      [85, 89, 91, 94, 96.5],
+      [50, 50, 50, 50, 50],
+      [100, 170, 210, 250, 290],
+      [160, 230, 270, 310, 350],
+      [220, 290, 330, 370, 410],
+      [280, 350, 390, 430, 470],
+    ])
+    expect(paymentColors).toEqual(['#ef4444', '#facc15', '#22c55e', '#94a3b8', '#3b82f6'])
   })
 })
