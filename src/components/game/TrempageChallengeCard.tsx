@@ -23,7 +23,7 @@ export function TrempageChallengeCard({ record, onPlay }: TrempageChallengeCardP
           <p className="flex items-center justify-end gap-1 text-[10px] font-black uppercase tracking-[0.16em] text-amber-100/80">
             <Trophy size={12} aria-hidden="true" /> Record
           </p>
-          <p className="font-mono text-lg font-black tracking-[0.1em] text-amber-100">{formatTrempageScore(record)}</p>
+          <p className="min-w-[6ch] font-mono text-lg font-black tabular-nums tracking-[0.1em] text-amber-100">{formatTrempageScore(record)}</p>
         </div>
       </div>
       <button

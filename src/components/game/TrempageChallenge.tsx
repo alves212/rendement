@@ -19,6 +19,7 @@ const panelBackgrounds: Record<TrempageVisualLevel, string> = {
   rouge: 'linear-gradient(135deg, #32101a 0%, #6f1d2d 52%, #2a0d18 100%)',
   jaune: 'linear-gradient(135deg, #3a2708 0%, #72500b 52%, #2e1d06 100%)',
   vert: 'linear-gradient(135deg, #0b321f 0%, #17643b 52%, #082719 100%)',
+  gris: 'linear-gradient(135deg, #252d3b 0%, #687386 52%, #1b2431 100%)',
   bleu: 'linear-gradient(135deg, #0b2548 0%, #164b87 52%, #081c38 100%)',
   victory: 'linear-gradient(135deg, #38290a 0%, #80631b 52%, #1f2740 100%)',
 }
@@ -109,11 +110,11 @@ export function TrempageChallenge({ open, record, visa, onRecord, onClose }: Tre
               <div className="flex items-center gap-2 sm:gap-4">
                 <div className="rounded-2xl border border-cyan-200/30 bg-black/20 px-3 py-1.5 text-right sm:px-5 sm:py-2">
                   <p className="text-[10px] font-black uppercase tracking-[0.2em] text-cyan-200">Score</p>
-                  <p className="font-mono text-2xl font-black tracking-[0.08em] text-cyan-200 sm:text-4xl">{formatTrempageScore(state.score)}</p>
+                  <p className="min-w-[6ch] font-mono text-2xl font-black tabular-nums tracking-[0.08em] text-cyan-200 sm:text-4xl">{formatTrempageScore(state.score)}</p>
                 </div>
                 <div className="hidden rounded-2xl border border-amber-200/40 bg-black/20 px-3 py-1.5 text-right sm:block sm:px-5 sm:py-2">
                   <p className="flex items-center justify-end gap-1 text-[10px] font-black uppercase tracking-[0.2em] text-amber-200"><Trophy size={12} /> Record</p>
-                  <p className="font-mono text-2xl font-black tracking-[0.08em] text-amber-100 sm:text-4xl">{formatTrempageScore(Math.max(record, state.score))}</p>
+                  <p className="min-w-[6ch] font-mono text-2xl font-black tabular-nums tracking-[0.08em] text-amber-100 sm:text-4xl">{formatTrempageScore(Math.max(record, state.score))}</p>
                 </div>
                 {showPause && (
                   <button className="icon-button text-cyan-100" type="button" aria-label={state.status === 'paused' ? 'Reprendre' : 'Pause'} onClick={togglePause}>

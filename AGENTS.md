@@ -137,17 +137,20 @@ may create or update it. The administrator retains access while it is disabled
 so the published version can be tested before global activation.
 
 The game uses a lazy-loaded Canvas 2D engine and local resources. It performs
-no Firestore reads or writes during a match. Only the individual high score is
-stored locally under `rendement-trempage-challenge-v1` (with a UID suffix for
-authenticated accounts); the production key and local production history are
-never touched. The PWA precaches both approved scene WebP assets for offline play.
-The game pauses on hidden tabs and releases its animation loop and listeners
-when closed. The current match also has an explicit `victory` state at 100
-seconds. Its external modal background progresses through Rouge, Jaune, Vert
-and Bleu at 20-second boundaries, without adding a visible timer or changing
-the approved scene assets. A collision in the same frame as the 100-second
-boundary takes precedence; otherwise the final score is preserved and the
-player sees the French congratulations screen.
+no Firestore reads or writes during a match. Only the individual percentage
+high score is stored locally under `rendement-trempage-challenge-v1` (with a
+UID suffix for authenticated accounts); the production key and local
+production history are never touched. The PWA precaches both approved scene
+WebP assets for offline play. The game pauses on hidden tabs and releases its
+animation loop and listeners when closed. The current match has an explicit
+`victory` state at 120 seconds, with a linear score progression through 85%,
+89%, 91%, 94%, 96.5% and 100%. Its external modal background progresses
+through Rouge, Jaune, Vert, Gris and Bleu at 20-second boundaries, without
+adding a visible timer or changing the approved scene assets. A collision in
+the same frame as the 120-second boundary takes precedence; otherwise the
+final score is preserved and the player sees the French congratulations
+screen. Legacy numeric records are migrated once to the versioned percentage
+format using their equivalent survival time.
 
 ## Ranking administration
 
