@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { createTrempageState, difficultyAt, laneY, setTrempageStatus, stepTrempage, trempageVisualLevelAt } from './engine'
+import {
+  circleIntersectsMold,
+  createTrempageState,
+  difficultyAt,
+  laneY,
+  moldHitboxFor,
+  setTrempageStatus,
+  stepTrempage,
+  trempageVisualLevelAt,
+} from './engine'
 
 describe('Trempage Challenge engine', () => {
   it('increases score and difficulty as the player survives', () => {
@@ -36,6 +45,64 @@ describe('Trempage Challenge engine', () => {
 
     expect(next.status).toBe('gameover')
     expect(next.collisionBubbleId).toBe(7)
+  })
+
+  it.each(['lifted', 'dipped'] as const)('detects an obvious body collision in the %s position', (position) => {
+    const base = createTrempageState()
+    const state = setTrempageStatus({
+      ...base,
+      position,
+      spawnTimer: 4,
+      bubbles: [{ id: 8, x: base.width * 0.5, lane: position === 'lifted' ? 0 : 1, radius: 25, speed: 150 }],
+    }, 'running')
+
+    expect(stepTrempage(state, 0.01).status).toBe('gameover')
+  })
+
+  it('uses a tolerant semispherical hitbox instead of a circular radius', () => {
+    const hitbox = moldHitboxFor('dipped', 960, 540)
+    const radius = 20
+    const nearEdgeX = hitbox.centerX + hitbox.radiusX + radius - hitbox.tolerance + 0.5
+
+    expect(circleIntersectsMold(hitbox.centerX + 200, hitbox.baseY, radius, hitbox)).toBe(false)
+    expect(circleIntersectsMold(nearEdgeX, hitbox.baseY, radius, hitbox)).toBe(false)
+    expect(circleIntersectsMold(
+      hitbox.centerX,
+      hitbox.baseY - hitbox.radiusY - radius + hitbox.tolerance / 2,
+      radius,
+      hitbox,
+    )).toBe(false)
+  })
+
+  it('detects the curved surface and the flat base, but not a bubble below it', () => {
+    const hitbox = moldHitboxFor('dipped', 960, 540)
+    const radius = 20
+
+    expect(circleIntersectsMold(
+      hitbox.centerX,
+      hitbox.baseY - hitbox.radiusY - radius + 10,
+      radius,
+      hitbox,
+    )).toBe(true)
+    expect(circleIntersectsMold(hitbox.centerX, hitbox.baseY + radius - 10, radius, hitbox)).toBe(true)
+    expect(circleIntersectsMold(hitbox.centerX, hitbox.baseY + radius + 2, radius, hitbox)).toBe(false)
+    expect(circleIntersectsMold(
+      hitbox.centerX + hitbox.radiusX + radius + 2,
+      hitbox.baseY - hitbox.radiusY / 2,
+      radius,
+      hitbox,
+    )).toBe(false)
+  })
+
+  it('keeps the hitbox aligned when the canvas is scaled', () => {
+    const base = moldHitboxFor('lifted', 960, 540)
+    const scaled = moldHitboxFor('lifted', 1920, 1080)
+
+    expect(scaled.centerX).toBeCloseTo(base.centerX * 2)
+    expect(scaled.baseY).toBeCloseTo(base.baseY * 2)
+    expect(scaled.radiusX).toBeCloseTo(base.radiusX * 2)
+    expect(scaled.radiusY).toBeCloseTo(base.radiusY * 2)
+    expect(scaled.tolerance).toBeCloseTo(base.tolerance * 2)
   })
 
   it('alternates a newly spawned obstacle when another one is approaching', () => {

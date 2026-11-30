@@ -1,5 +1,5 @@
 import type { TrempageGameState } from '../../types/game'
-import { laneY, MOLD_RADIUS } from './engine'
+import { laneY, moldHitboxFor } from './engine'
 
 export type TrempageSceneImages = {
   lifted: HTMLImageElement | null
@@ -55,13 +55,31 @@ function drawBubble(context: CanvasRenderingContext2D, x: number, y: number, rad
 
 function drawCollisionFlash(context: CanvasRenderingContext2D, state: TrempageGameState) {
   if (state.status !== 'gameover') return
+  const hitbox = moldHitboxFor(state.position, state.width, state.height)
   context.fillStyle = 'rgba(255, 75, 96, 0.1)'
   context.fillRect(0, 0, state.width, state.height)
   context.strokeStyle = 'rgba(255, 215, 220, 0.8)'
   context.lineWidth = 3
   context.beginPath()
-  context.arc(state.width * 0.5, laneY(state.position === 'lifted' ? 0 : 1, state.height), MOLD_RADIUS * 1.2, 0, Math.PI * 2)
+  context.ellipse(hitbox.centerX, hitbox.baseY, hitbox.radiusX, hitbox.radiusY, 0, Math.PI, 0)
+  context.lineTo(hitbox.centerX - hitbox.radiusX, hitbox.baseY)
+  context.closePath()
   context.stroke()
+}
+
+function drawDebugHitbox(context: CanvasRenderingContext2D, state: TrempageGameState) {
+  const hitbox = moldHitboxFor(state.position, state.width, state.height)
+  context.save()
+  context.fillStyle = 'rgba(255, 215, 55, 0.12)'
+  context.strokeStyle = 'rgba(255, 232, 120, 0.95)'
+  context.lineWidth = 2
+  context.beginPath()
+  context.ellipse(hitbox.centerX, hitbox.baseY, hitbox.radiusX, hitbox.radiusY, 0, Math.PI, 0)
+  context.lineTo(hitbox.centerX - hitbox.radiusX, hitbox.baseY)
+  context.closePath()
+  context.fill()
+  context.stroke()
+  context.restore()
 }
 
 export function drawTrempageScene(
@@ -69,10 +87,12 @@ export function drawTrempageScene(
   state: TrempageGameState,
   time: number,
   images: TrempageSceneImages,
+  debugHitbox = false,
 ) {
   const { width, height } = state
   context.clearRect(0, 0, width, height)
   drawApprovedScene(context, state.position === 'lifted' ? images.lifted : images.dipped, width, height)
   state.bubbles.forEach((bubble) => drawBubble(context, bubble.x, laneY(bubble.lane, height), bubble.radius, time))
   drawCollisionFlash(context, state)
+  if (debugHitbox) drawDebugHitbox(context, state)
 }

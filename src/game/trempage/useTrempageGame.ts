@@ -30,6 +30,9 @@ export function useTrempageGame({ canvasRef, onMatchEnd }: UseTrempageGameOption
 
     let visible = !document.hidden
     let loadedAssets = 0
+    const debugHitbox = import.meta.env.DEV
+      && typeof window !== 'undefined'
+      && new URLSearchParams(window.location.search).get('trempageHitbox') === '1'
     const sources = [
       { key: 'lifted' as const, source: `${import.meta.env.BASE_URL}trempage-lever-scene.webp` },
       { key: 'dipped' as const, source: `${import.meta.env.BASE_URL}trempage-tremper-scene.webp` },
@@ -55,7 +58,7 @@ export function useTrempageGame({ canvasRef, onMatchEnd }: UseTrempageGameOption
       canvas.height = Math.floor(height * dpr)
       context.setTransform(dpr, 0, 0, dpr, 0, 0)
       gameRef.current = { ...gameRef.current, width, height }
-      drawTrempageScene(context, gameRef.current, performance.now(), imagesRef.current)
+      drawTrempageScene(context, gameRef.current, performance.now(), imagesRef.current, debugHitbox)
     }
 
     const resizeObserver = new ResizeObserver(resize)
@@ -82,7 +85,7 @@ export function useTrempageGame({ canvasRef, onMatchEnd }: UseTrempageGameOption
           syncSnapshot()
         }
       }
-      drawTrempageScene(context, gameRef.current, now, imagesRef.current)
+      drawTrempageScene(context, gameRef.current, now, imagesRef.current, debugHitbox)
       frameRef.current = requestAnimationFrame(loop)
     }
 
