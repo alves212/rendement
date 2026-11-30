@@ -142,7 +142,12 @@ stored locally under `rendement-trempage-challenge-v1` (with a UID suffix for
 authenticated accounts); the production key and local production history are
 never touched. The PWA precaches both approved scene WebP assets for offline play.
 The game pauses on hidden tabs and releases its animation loop and listeners
-when closed.
+when closed. The current match also has an explicit `victory` state at 100
+seconds. Its external modal background progresses through Rouge, Jaune, Vert
+and Bleu at 20-second boundaries, without adding a visible timer or changing
+the approved scene assets. A collision in the same frame as the 100-second
+boundary takes precedence; otherwise the final score is preserved and the
+player sees the French congratulations screen.
 
 ## Ranking administration
 

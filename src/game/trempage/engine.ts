@@ -2,6 +2,9 @@ import type { TrempageBubble, TrempageGameState, TrempagePosition } from '../../
 
 export const TREMPAGE_LANES = [0, 1] as const
 export const MOLD_RADIUS = 52
+export const TREMPAGE_VICTORY_SECONDS = 100
+
+export type TrempageVisualLevel = 'original' | 'rouge' | 'jaune' | 'vert' | 'bleu' | 'victory'
 
 export function createTrempageState(width = 960, height = 540): TrempageGameState {
   return {
@@ -42,6 +45,16 @@ export function scoreAt(elapsed: number) {
   return Math.max(0, Math.floor(Math.max(0, elapsed) * 10))
 }
 
+export function trempageVisualLevelAt(elapsed: number): TrempageVisualLevel {
+  const safeElapsed = Math.max(0, elapsed)
+  if (safeElapsed >= TREMPAGE_VICTORY_SECONDS) return 'victory'
+  if (safeElapsed >= 80) return 'bleu'
+  if (safeElapsed >= 60) return 'vert'
+  if (safeElapsed >= 40) return 'jaune'
+  if (safeElapsed >= 20) return 'rouge'
+  return 'original'
+}
+
 export function laneY(lane: 0 | 1, height: number) {
   return height * (lane === 0 ? 0.28 : 0.68)
 }
@@ -75,14 +88,14 @@ export function stepTrempage(
   if (state.status !== 'running') return state
 
   const delta = Math.min(Math.max(deltaSeconds, 0), 0.08)
-  const elapsed = state.elapsed + delta
+  const elapsed = Math.min(TREMPAGE_VICTORY_SECONDS, state.elapsed + delta)
   let spawnTimer = state.spawnTimer - delta
   let nextBubbleId = state.nextBubbleId
   let bubbles = state.bubbles
     .map((bubble) => ({ ...bubble, x: bubble.x - bubble.speed * delta }))
     .filter((bubble) => bubble.x > -bubble.radius)
 
-  if (spawnTimer <= 0) {
+  if (elapsed < TREMPAGE_VICTORY_SECONDS && spawnTimer <= 0) {
     const bubble = createBubble({ ...state, elapsed, bubbles, nextBubbleId }, random())
     bubbles = [...bubbles, bubble]
     nextBubbleId += 1
@@ -109,5 +122,7 @@ export function stepTrempage(
 
   return collision
     ? { ...next, status: 'gameover', collisionBubbleId: collision.id }
-    : next
+    : elapsed >= TREMPAGE_VICTORY_SECONDS
+      ? { ...next, status: 'victory', collisionBubbleId: null }
+      : next
 }
