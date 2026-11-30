@@ -1,10 +1,24 @@
 import type { TrempageBubble, TrempageGameState, TrempagePosition } from '../../types/game'
 
 export const TREMPAGE_LANES = [0, 1] as const
-export const MOLD_RADIUS = 52
 export const TREMPAGE_VICTORY_SECONDS = 100
+const MOLD_COLLISION_TOLERANCE_RATIO = 0.006
 
 export type TrempageVisualLevel = 'original' | 'rouge' | 'jaune' | 'vert' | 'bleu' | 'victory'
+
+export type TrempageMoldHitbox = {
+  centerX: number
+  baseY: number
+  radiusX: number
+  radiusY: number
+  tolerance: number
+}
+
+const normalizedMoldHitboxes = {
+  // Calibrated against the two 1509x718 scene crops with an inset from the visible silhouette.
+  lifted: { centerX: 0.508, laneY: 0.465, baseY: 0.515, radiusX: 0.05, radiusY: 0.088 },
+  dipped: { centerX: 0.508, laneY: 0.715, baseY: 0.765, radiusX: 0.05, radiusY: 0.088 },
+} as const
 
 export function createTrempageState(width = 960, height = 540): TrempageGameState {
   return {
@@ -55,8 +69,111 @@ export function trempageVisualLevelAt(elapsed: number): TrempageVisualLevel {
   return 'original'
 }
 
+export function moldHitboxFor(position: TrempagePosition, width: number, height: number): TrempageMoldHitbox {
+  const normalized = normalizedMoldHitboxes[position]
+  return {
+    centerX: width * normalized.centerX,
+    baseY: height * normalized.baseY,
+    radiusX: width * normalized.radiusX,
+    radiusY: height * normalized.radiusY,
+    tolerance: Math.max(2, Math.min(width, height) * MOLD_COLLISION_TOLERANCE_RATIO),
+  }
+}
+
+function distanceSquaredToSegment(
+  pointX: number,
+  pointY: number,
+  startX: number,
+  startY: number,
+  endX: number,
+  endY: number,
+) {
+  const dx = endX - startX
+  const dy = endY - startY
+  const lengthSquared = dx * dx + dy * dy
+  if (lengthSquared === 0) return (pointX - startX) ** 2 + (pointY - startY) ** 2
+
+  const projection = Math.max(0, Math.min(1, ((pointX - startX) * dx + (pointY - startY) * dy) / lengthSquared))
+  const closestX = startX + projection * dx
+  const closestY = startY + projection * dy
+  return (pointX - closestX) ** 2 + (pointY - closestY) ** 2
+}
+
+function arcPoint(hitbox: TrempageMoldHitbox, angle: number) {
+  return {
+    x: hitbox.centerX + Math.cos(angle) * hitbox.radiusX,
+    y: hitbox.baseY - Math.sin(angle) * hitbox.radiusY,
+  }
+}
+
+function distanceSquaredToUpperArc(pointX: number, pointY: number, hitbox: TrempageMoldHitbox) {
+  const sampleCount = 64
+  const step = Math.PI / sampleCount
+  let bestIndex = 0
+  let bestDistance = Number.POSITIVE_INFINITY
+
+  for (let index = 0; index <= sampleCount; index += 1) {
+    const point = arcPoint(hitbox, index * step)
+    const distance = (pointX - point.x) ** 2 + (pointY - point.y) ** 2
+    if (distance < bestDistance) {
+      bestDistance = distance
+      bestIndex = index
+    }
+  }
+
+  let left = Math.max(0, (bestIndex - 1) * step)
+  let right = Math.min(Math.PI, (bestIndex + 1) * step)
+  for (let iteration = 0; iteration < 12; iteration += 1) {
+    const first = left + (right - left) / 3
+    const second = right - (right - left) / 3
+    const firstPoint = arcPoint(hitbox, first)
+    const secondPoint = arcPoint(hitbox, second)
+    const firstDistance = (pointX - firstPoint.x) ** 2 + (pointY - firstPoint.y) ** 2
+    const secondDistance = (pointX - secondPoint.x) ** 2 + (pointY - secondPoint.y) ** 2
+    if (firstDistance < secondDistance) right = second
+    else left = first
+  }
+
+  return Math.min(bestDistance, ...[left, right].map((angle) => {
+    const point = arcPoint(hitbox, angle)
+    return (pointX - point.x) ** 2 + (pointY - point.y) ** 2
+  }))
+}
+
+function pointInsideMold(pointX: number, pointY: number, hitbox: TrempageMoldHitbox) {
+  if (pointY > hitbox.baseY) return false
+  const normalizedX = (pointX - hitbox.centerX) / hitbox.radiusX
+  const normalizedY = (pointY - hitbox.baseY) / hitbox.radiusY
+  return normalizedX * normalizedX + normalizedY * normalizedY <= 1
+}
+
+export function circleIntersectsMold(
+  bubbleX: number,
+  bubbleY: number,
+  bubbleRadius: number,
+  hitbox: TrempageMoldHitbox,
+) {
+  const effectiveRadius = Math.max(0, bubbleRadius - hitbox.tolerance)
+  if (effectiveRadius === 0) return false
+
+  const baseStartX = hitbox.centerX - hitbox.radiusX
+  const baseEndX = hitbox.centerX + hitbox.radiusX
+  const baseDistance = distanceSquaredToSegment(
+    bubbleX,
+    bubbleY,
+    baseStartX,
+    hitbox.baseY,
+    baseEndX,
+    hitbox.baseY,
+  )
+  if (baseDistance <= effectiveRadius ** 2) return true
+  if (pointInsideMold(bubbleX, bubbleY, hitbox)) return true
+
+  return distanceSquaredToUpperArc(bubbleX, bubbleY, hitbox) <= effectiveRadius ** 2
+}
+
 export function laneY(lane: 0 | 1, height: number) {
-  return height * (lane === 0 ? 0.28 : 0.68)
+  return height * (lane === 0 ? normalizedMoldHitboxes.lifted.laneY : normalizedMoldHitboxes.dipped.laneY)
 }
 
 function playerLane(position: TrempagePosition): 0 | 1 {
@@ -102,13 +219,11 @@ export function stepTrempage(
     spawnTimer += spawnIntervalAt(elapsed)
   }
 
-  const moldX = state.width * 0.5
   const lane = playerLane(state.position)
+  const hitbox = moldHitboxFor(state.position, state.width, state.height)
   const collision = bubbles.find((bubble) => {
     if (bubble.lane !== lane) return false
-    const dx = bubble.x - moldX
-    const dy = laneY(bubble.lane, state.height) - laneY(lane, state.height)
-    return Math.hypot(dx, dy) <= bubble.radius + MOLD_RADIUS
+    return circleIntersectsMold(bubble.x, laneY(bubble.lane, state.height), bubble.radius, hitbox)
   })
 
   const next = {

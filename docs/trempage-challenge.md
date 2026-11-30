@@ -57,6 +57,18 @@ when offline. Scores are not synchronized and no match history is stored.
 This adds no recurring infrastructure cost and remains compatible with the
 Firebase Spark plan.
 
+## Mold collision geometry
+
+The engine uses separate normalized hitboxes for the `Lever` and `Tremper`
+scene states. Each hitbox is an upper semi-ellipse with a flat lower segment;
+the bubble remains circular, and a small player-favoring inset ignores nearly
+tangential contacts. The hitbox scales with the canvas and excludes the arm,
+hand and rod.
+
+During local development only, append `?trempageHitbox=1` to the app URL to
+draw the calibrated semispherical outline over the mold. The flag is gated by
+Vite's development mode and is inactive in production builds.
+
 ## Local record
 
 The record key is `rendement-trempage-challenge-v1`. Authenticated users get a
