@@ -24,7 +24,7 @@ export function TrempageChallenge({ open, record, onRecord, onClose }: TrempageC
       setNewRecord(false)
     }
   }, [onRecord, record])
-  const { state, start, restart, togglePause, togglePosition, setPosition } = useTrempageGame({
+  const { state, assetsReady, start, restart, togglePause, togglePosition, setPosition } = useTrempageGame({
     canvasRef,
     onGameOver: handleGameOver,
   })
@@ -102,7 +102,7 @@ export function TrempageChallenge({ open, record, onRecord, onClose }: TrempageC
             <div className="relative p-2 sm:p-5">
               <canvas
                 ref={canvasRef}
-                className="block aspect-[16/10] h-auto max-h-[64vh] min-h-[260px] w-full rounded-[1.4rem] border-2 border-cyan-200/70 bg-[#071827] object-cover shadow-[0_0_40px_rgba(34,211,238,0.14)]"
+                className="block aspect-[1509/718] h-auto max-h-[64vh] w-full rounded-[1.4rem] border-2 border-cyan-200/70 bg-[#071827] object-cover shadow-[0_0_40px_rgba(34,211,238,0.14)]"
                 aria-label="Terrain de jeu Trempage Challenge"
                 role="img"
                 tabIndex={0}
@@ -123,10 +123,11 @@ export function TrempageChallenge({ open, record, onRecord, onClose }: TrempageC
                     <button
                       className="flex items-center gap-2 rounded-2xl bg-cyan-300 px-5 py-3 text-sm font-black text-[#03131e] transition hover:bg-cyan-200 active:scale-[0.98]"
                       type="button"
+                      disabled={!assetsReady}
                       onClick={state.status === 'gameover' ? restart : state.status === 'paused' ? togglePause : start}
                     >
-                      {state.status === 'gameover' ? <RotateCcw size={17} /> : state.status === 'paused' ? <Play size={17} /> : <Play size={17} />}
-                      {state.status === 'gameover' ? 'Rejouer' : state.status === 'paused' ? 'Reprendre' : 'Jouer'}
+                      {state.status === 'gameover' ? <RotateCcw size={17} /> : <Play size={17} />}
+                      {!assetsReady ? 'Chargement…' : state.status === 'gameover' ? 'Rejouer' : state.status === 'paused' ? 'Reprendre' : 'Jouer'}
                     </button>
                   </div>
                 </div>

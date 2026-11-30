@@ -8,7 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon-192.png', 'icon-512.png', 'trempage-reference.webp'],
+      includeAssets: ['icon-192.png', 'icon-512.png', 'trempage-lever-scene.webp', 'trempage-tremper-scene.webp'],
       manifest: {
         name: 'Rendement Production',
         short_name: 'Rendement',

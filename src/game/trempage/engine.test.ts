@@ -29,7 +29,7 @@ describe('Trempage Challenge engine', () => {
       ...base,
       position: 'lifted',
       spawnTimer: 4,
-      bubbles: [{ id: 7, x: base.width * 0.64, lane: 0, radius: 25, speed: 150 }],
+      bubbles: [{ id: 7, x: base.width * 0.5, lane: 0, radius: 25, speed: 150 }],
     }, 'running')
 
     const next = stepTrempage(state, 0.01)

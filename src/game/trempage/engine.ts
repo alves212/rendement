@@ -1,7 +1,7 @@
 import type { TrempageBubble, TrempageGameState, TrempagePosition } from '../../types/game'
 
 export const TREMPAGE_LANES = [0, 1] as const
-export const MOLD_RADIUS = 38
+export const MOLD_RADIUS = 52
 
 export function createTrempageState(width = 960, height = 540): TrempageGameState {
   return {
@@ -43,7 +43,7 @@ export function scoreAt(elapsed: number) {
 }
 
 export function laneY(lane: 0 | 1, height: number) {
-  return height * (lane === 0 ? 0.38 : 0.68)
+  return height * (lane === 0 ? 0.28 : 0.68)
 }
 
 function playerLane(position: TrempagePosition): 0 | 1 {
@@ -89,7 +89,7 @@ export function stepTrempage(
     spawnTimer += spawnIntervalAt(elapsed)
   }
 
-  const moldX = state.width * 0.64
+  const moldX = state.width * 0.5
   const lane = playerLane(state.position)
   const collision = bubbles.find((bubble) => {
     if (bubble.lane !== lane) return false
