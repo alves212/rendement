@@ -5,6 +5,7 @@ import {
   difficultyAt,
   laneY,
   moldHitboxFor,
+  scoreAt,
   setTrempageStatus,
   stepTrempage,
   trempageVisualLevelAt,
@@ -15,8 +16,39 @@ describe('Trempage Challenge engine', () => {
     let next = { ...setTrempageStatus(createTrempageState(), 'running'), spawnTimer: 4 }
     for (let index = 0; index < 25; index += 1) next = stepTrempage(next, 0.08)
 
-    expect(next.score).toBe(20)
+    expect(next.score).toBeCloseTo(8.5)
     expect(difficultyAt(next.elapsed)).toBeGreaterThan(1)
+  })
+
+  it.each([
+    [0, 0],
+    [10, 42.5],
+    [20, 85],
+    [30, 87],
+    [40, 89],
+    [50, 90],
+    [60, 91],
+    [70, 92.5],
+    [80, 94],
+    [90, 95.25],
+    [100, 96.5],
+    [110, 98.25],
+    [120, 100],
+    [140, 100],
+  ])('interpolates the percentage score at %s seconds', (elapsed, expected) => {
+    expect(scoreAt(elapsed)).toBeCloseTo(expected)
+  })
+
+  it('keeps the score strictly below 100 before victory and never decreases', () => {
+    let previous = scoreAt(0)
+    for (let elapsed = 0.5; elapsed < 120; elapsed += 0.5) {
+      const current = scoreAt(elapsed)
+      expect(current).toBeGreaterThan(previous)
+      previous = current
+    }
+
+    expect(scoreAt(119.99)).toBeLessThan(100)
+    expect(scoreAt(120)).toBe(100)
   })
 
   it('keeps a bubble in the opposite lane avoidable', () => {
@@ -134,27 +166,29 @@ describe('Trempage Challenge engine', () => {
     [59.99, 'jaune'],
     [60, 'vert'],
     [79.99, 'vert'],
-    [80, 'bleu'],
-    [99.99, 'bleu'],
-    [100, 'victory'],
+    [80, 'gris'],
+    [99.99, 'gris'],
+    [100, 'bleu'],
+    [119.99, 'bleu'],
+    [120, 'victory'],
   ])('maps %s seconds to the expected visual level', (elapsed, level) => {
     expect(trempageVisualLevelAt(elapsed)).toBe(level)
   })
 
   it('does not advance paused time and returns to the original level on restart', () => {
-    const paused = setTrempageStatus({ ...createTrempageState(), elapsed: 62, score: 620 }, 'paused')
+    const paused = setTrempageStatus({ ...createTrempageState(), elapsed: 62, score: 91.3 }, 'paused')
 
     expect(stepTrempage(paused, 0.08)).toBe(paused)
     expect(trempageVisualLevelAt(createTrempageState().elapsed)).toBe('original')
   })
 
-  it('wins exactly at 100 seconds and preserves the final score', () => {
-    const state = setTrempageStatus({ ...createTrempageState(), elapsed: 99.96, spawnTimer: 4 }, 'running')
+  it('wins exactly at 120 seconds and preserves the final score', () => {
+    const state = setTrempageStatus({ ...createTrempageState(), elapsed: 119.96, spawnTimer: 4 }, 'running')
     const next = stepTrempage(state, 0.08)
 
     expect(next.status).toBe('victory')
-    expect(next.elapsed).toBe(100)
-    expect(next.score).toBe(1000)
+    expect(next.elapsed).toBe(120)
+    expect(next.score).toBe(100)
     expect(trempageVisualLevelAt(next.elapsed)).toBe('victory')
   })
 
@@ -162,7 +196,7 @@ describe('Trempage Challenge engine', () => {
     const base = createTrempageState()
     const state = setTrempageStatus({
       ...base,
-      elapsed: 99.96,
+      elapsed: 119.96,
       position: 'lifted',
       spawnTimer: 4,
       bubbles: [{ id: 8, x: base.width * 0.5, lane: 0, radius: 25, speed: 150 }],
@@ -177,8 +211,8 @@ describe('Trempage Challenge engine', () => {
   it('stops movement, spawning and collisions after victory', () => {
     const state = setTrempageStatus({
       ...createTrempageState(),
-      elapsed: 100,
-      score: 1000,
+      elapsed: 120,
+      score: 100,
       bubbles: [{ id: 9, x: 480, lane: 0, radius: 25, speed: 150 }],
     }, 'victory')
 
