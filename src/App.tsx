@@ -103,7 +103,9 @@ export default function App() {
   )
   const visibleDays = historyOpen ? monthDays : monthDays.slice(0, 3)
   const totals = useMemo(() => getTotals(monthDays), [monthDays])
-  const band = getRendementBand(totals.rendement)
+  const band = getRendementBand(totals.rendementOfficiel)
+  const cardGlowColor = totals.production > 0 ? band.color : '#64748b'
+  const cardGlowOpacity = totals.production > 0 ? 0.2 : 0.1
   const monthlyRanking = useMonthlyRanking({
     month: currentMonth,
     days: activeDays,
@@ -201,23 +203,31 @@ export default function App() {
                 value={totals.production}
                 icon={<BarChart3 size={18} />}
                 tone="success"
+                glowColor={cardGlowColor}
+                glowOpacity={cardGlowOpacity}
               />
               <KpiCard
                 label="Rebus"
                 value={totals.rebusTotal}
                 icon={<Trash2 size={18} />}
                 tone="danger"
+                glowColor={cardGlowColor}
+                glowOpacity={cardGlowOpacity}
               />
               <KpiCard
                 label="Conformes"
                 value={totals.conformes}
                 icon={<CheckCircle2 size={18} />}
+                glowColor={cardGlowColor}
+                glowOpacity={cardGlowOpacity}
               />
               <KpiCard
                 label="R7/R8"
                 value={totals.rebusR7R8}
                 icon={<Filter size={18} />}
                 tone="premium"
+                glowColor={cardGlowColor}
+                glowOpacity={cardGlowOpacity}
               />
             </section>
 
