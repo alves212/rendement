@@ -126,6 +126,24 @@ slider previews locally and writes only after a 650ms debounce. Missing or
 offline configuration falls back to the last cached value or 85, and no new
 Firestore listener or write is created per slider movement.
 
+## Trempage Challenge
+
+The Trempage Challenge is a recreational, opt-in game isolated from all
+production, rendement, ranking, payment and synchronization data. Its global
+availability is stored at `settings/game` with `enabled: false` as the safe
+default and a server timestamp. Verified operators with a confirmed profile
+may read it; only the configured administrator owning the active `DAA` VISA
+may create or update it. The administrator retains access while it is disabled
+so the published version can be tested before global activation.
+
+The game uses a lazy-loaded Canvas 2D engine and local resources. It performs
+no Firestore reads or writes during a match. Only the individual high score is
+stored locally under `rendement-trempage-challenge-v1` (with a UID suffix for
+authenticated accounts); the production key and local production history are
+never touched. The PWA precaches the reference WebP asset for offline play.
+The game pauses on hidden tabs and releases its animation loop and listeners
+when closed.
+
 ## Ranking administration
 
 Global ranking visibility is controlled by the shared `settings/ranking`

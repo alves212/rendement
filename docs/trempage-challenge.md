@@ -1,0 +1,49 @@
+# Trempage Challenge
+
+## Purpose
+
+Trempage Challenge is a small recreational pause inside Rendement. It has no
+relationship with production days, Rebus, R7/R8, rendement, ranking, primes or
+payment bands.
+
+## Availability
+
+The administrator controls global access from `Mon compte > Administration`.
+The control is backed by `settings/game` and is authorized by the existing
+UID + confirmed DAA VISA mechanism. The safe default is disabled. The DAA
+administrator can still open and test the game while it is disabled for other
+operators.
+
+## Architecture
+
+- `TrempageChallengeCard`: small dashboard entry below the payment grid.
+- `TrempageChallenge`: responsive modal loaded on demand.
+- `src/game/trempage/engine.ts`: deterministic state, scoring, lanes,
+  difficulty and collision rules.
+- `src/game/trempage/renderer.ts`: Canvas 2D scene with the approved visual
+  reference as a cached background and independent animated mold, rod, arm,
+  bubbles, drops and ripples.
+- `src/game/trempage/useTrempageGame.ts`: requestAnimationFrame lifecycle,
+  controls, resize handling and visibility pause.
+- `trempageStorage.ts`: device-local record persistence.
+
+## Controls
+
+Space or Arrow Up lifts the mold. Arrow Down dips it. On touch devices, the
+game area toggles position and the `Lever` / `Tremper` buttons provide direct
+control. The modal also exposes pause, resume, replay and quit states.
+
+## Offline and quotas
+
+The game does not contact Firestore during a match. The reference WebP is
+included in the PWA precache, and the last cached `settings/game` value is used
+when offline. Scores are not synchronized and no match history is stored.
+This adds no recurring infrastructure cost and remains compatible with the
+Firebase Spark plan.
+
+## Local record
+
+The record key is `rendement-trempage-challenge-v1`. Authenticated users get a
+UID-scoped suffix so records are not shared between accounts on the same
+browser. The production key `rendement-production-v1` is never read or
+modified.
