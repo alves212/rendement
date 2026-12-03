@@ -44,6 +44,26 @@ describe('production calculations', () => {
     expect(chartRows([{ ...referenceDay, rebusR7R8: 0 }])[0].rendementOfficiel).toBe(91.8)
   })
 
+  it('keeps normal rebus separate from R7/R8 in monthly totals and charts', () => {
+    const days = [
+      { ...referenceDay, id: 'normal', production: 20, rebus: 3, rebusR7R8: 0 },
+      { ...referenceDay, id: 'r7r8', production: 20, rebus: 0, rebusR7R8: 2 },
+      { ...referenceDay, id: 'both', production: 44, rebus: 3, rebusR7R8: 2 },
+      { ...referenceDay, id: 'none', production: 10, rebus: 0, rebusR7R8: 0 },
+    ]
+
+    const totals = getTotals(days)
+    const bothRow = chartRows(days).find((row) => row.date === '11-28' && row.rebusTotal === 5)
+
+    expect(totals.rebus).toBe(6)
+    expect(totals.rebusR7R8).toBe(4)
+    expect(totals.rebusTotal).toBe(10)
+    expect(totals.conformes).toBe(84)
+    expect(bothRow).toMatchObject({ rebus: 3, rebusNormal: 3, rebusR7R8: 2, rebusTotal: 5 })
+    expect(bothRow?.rendementBrut).toBeCloseTo(88.6, 1)
+    expect(bothRow?.rendementOfficiel).toBeCloseTo(92.9, 1)
+  })
+
   it('keeps the visual palette aligned with official rendement bands', () => {
     expect(getRendementBand(84.99)).toBeNull()
     expect(getRendementBand(85)?.label).toBe('Rouge')

@@ -46,7 +46,7 @@ export function DayList({ days, onEdit, onDelete }: DayListProps) {
                     <div>
                       <p className="font-bold text-white">{formatDay(day.date)}</p>
                       <p className="mt-1 text-sm text-muted">
-                        {day.production} produits · {rebusTotal} rebus · R7/R8{' '}
+                        {day.production} produits · {day.rebus} rebus · R7/R8{' '}
                         {rebusR7R8} · {day.production - rebusTotal} conformes
                       </p>
                       {description && (

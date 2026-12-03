@@ -108,7 +108,8 @@ export function chartRows(days: ProductionDay[]) {
       return {
         date: day.date.slice(5),
         production: day.production,
-        rebus: rebusTotal,
+        rebus: day.rebus,
+        rebusTotal,
         rebusNormal: day.rebus,
         rebusR7R8,
         rendementBrut,

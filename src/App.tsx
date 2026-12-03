@@ -236,7 +236,7 @@ export default function App() {
               />
               <KpiCard
                 label="Rebus"
-                value={totals.rebusTotal}
+                value={totals.rebus}
                 icon={<Trash2 size={18} />}
                 tone="danger"
                 glowColor={cardGlowColor}
