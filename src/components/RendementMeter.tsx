@@ -33,7 +33,7 @@ export function RendementMeter({ rendement, rendementBrut, glowIntensity = 85 }:
             Rendement officiel
           </p>
           <h2 className="mt-1 text-4xl font-black text-white">
-            <AnimatedNumber value={rendement} suffix="%" decimals={2} />
+            <AnimatedNumber value={rendement} suffix=" %" decimals={2} />
           </h2>
         </div>
         {band && (
@@ -59,16 +59,16 @@ export function RendementMeter({ rendement, rendementBrut, glowIntensity = 85 }:
         />
       </div>
       <div className="mt-3 flex justify-between text-xs text-muted">
-        <span>0%</span>
-        <span>Objectif 96.5%</span>
-        <span>100%</span>
+        <span>0 %</span>
+        <span>Objectif 96,5 %</span>
+        <span>100 %</span>
       </div>
       <p className="mt-3 text-xs font-semibold text-muted">
-        Rendement brut:{' '}
+        Rendement brut :{' '}
         {rendementBrut.toLocaleString('fr-FR', {
           minimumFractionDigits: 2,
           maximumFractionDigits: 2,
-        })}%
+        })} %
       </p>
     </motion.section>
   )

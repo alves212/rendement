@@ -67,7 +67,7 @@ export function saveTrempageRecord(record: number, userId?: string | null) {
 export function formatTrempageScore(score: number) {
   const clampedScore = Math.max(0, Math.min(100, Number.isFinite(score) ? score : 0))
   const truncatedScore = Math.floor(clampedScore * 10) / 10
-  return `${truncatedScore.toFixed(1).replace('.', ',')}%`
+  return `${truncatedScore.toFixed(1).replace('.', ',')} %`
 }
 
 function scoreAtLegacyRecord(legacyScore: number) {

@@ -100,7 +100,7 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
           <span className="flex items-center justify-between gap-3">
             <span>
               Description{' '}
-              <span className="font-normal text-muted">(Facultatif)</span>
+              <span className="font-normal text-muted">(Facultative)</span>
             </span>
             <span className="text-xs font-normal text-muted" aria-live="polite">
               {description.length}/150
@@ -126,7 +126,7 @@ export function ProductionForm({ onSubmit }: ProductionFormProps) {
         type="submit"
       >
         <Plus size={18} />
-        Ajouter journée
+        Ajouter une journée
       </motion.button>
     </motion.form>
   )

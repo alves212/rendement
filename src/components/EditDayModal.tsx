@@ -67,7 +67,7 @@ export function EditDayModal({ day, onClose, onSave }: EditDayModalProps) {
             exit={reducedMotion ? undefined : { opacity: 0, y: 20, scale: 0.96 }}
           >
             <h2 id="edit-title" className="text-xl font-black text-white">
-              Modifier journée
+              Modifier la journée
             </h2>
             <div className="mt-5 grid gap-3">
               <label className="grid min-w-0 gap-2 text-sm font-semibold text-white">
@@ -97,7 +97,7 @@ export function EditDayModal({ day, onClose, onSave }: EditDayModalProps) {
                 <span className="flex items-center justify-between gap-3">
                   <span>
                     Description{' '}
-                    <span className="font-normal text-muted">(Facultatif)</span>
+                    <span className="font-normal text-muted">(Facultative)</span>
                   </span>
                   <span className="text-xs font-normal text-muted" aria-live="polite">
                     {description.length}/150
