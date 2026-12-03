@@ -194,7 +194,7 @@ export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImpo
                       <h3 id="appearance-title" className="text-sm font-black text-white">Intensité lumineuse</h3>
                       <p className="mt-1 text-xs text-muted">Ce réglage s’applique à tous les opérateurs.</p>
                     </div>
-                    <output className="shrink-0 text-lg font-black text-amber-100" htmlFor="glow-intensity">{glowIntensity}%</output>
+                    <output className="shrink-0 text-lg font-black text-amber-100" htmlFor="glow-intensity">{glowIntensity} %</output>
                   </div>
                   <input
                     id="glow-intensity"
@@ -207,7 +207,7 @@ export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImpo
                     aria-label="Intensité lumineuse"
                     onChange={(event) => onGlowIntensityChange(Number(event.target.value))}
                   />
-                  <div className="flex justify-between text-[11px] font-bold text-muted"><span>0%</span><span>100%</span></div>
+                  <div className="flex justify-between text-[11px] font-bold text-muted"><span>0 %</span><span>100 %</span></div>
                   <div className="grid gap-2 rounded-2xl border border-white/10 bg-black/10 p-3">
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-xs font-bold uppercase tracking-[0.16em] text-muted">Prévisualisation</span>
@@ -231,7 +231,7 @@ export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImpo
                       style={{ boxShadow: getGlowShadow(previewBand.color, glowIntensity), transition: 'box-shadow 420ms ease' }}
                     >
                       <span>Glow {previewBand.label}</span>
-                      <span>{glowIntensity}%</span>
+                      <span>{glowIntensity} %</span>
                     </div>
                   </div>
                   <p className="text-xs font-semibold text-muted" role="status">{glowSaving ? 'Synchronisation…' : glowStatusLabel(glowSyncState)}</p>
@@ -243,7 +243,7 @@ export function AccountPanel({ open, onAccountDeleted, onClose, onLogout, onImpo
                 <div className="grid gap-2">
                   <p className="text-sm text-amber-100">Vérifiez votre adresse e-mail pour activer les données cloud.</p>
                   <div className="grid grid-cols-2 gap-2">
-                    <button className="rounded-2xl bg-white/10 px-3 py-3 text-sm font-bold text-white" type="button" onClick={() => void resendVerification()}>Renvoyer l'e-mail</button>
+                    <button className="rounded-2xl bg-white/10 px-3 py-3 text-sm font-bold text-white" type="button" onClick={() => void resendVerification()}>Renvoyer l’e-mail</button>
                     <button className="rounded-2xl bg-white/10 px-3 py-3 text-sm font-bold text-white" type="button" onClick={() => void refreshUser()}>Actualiser</button>
                   </div>
                 </div>

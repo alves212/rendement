@@ -96,7 +96,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
 
             {!configured ? (
               <div className="mt-5 rounded-2xl border border-amber-300/20 bg-amber-300/10 p-4 text-sm text-amber-100">
-                Le mode synchronisé n'est pas configuré sur cet environnement. Vos données locales restent disponibles.
+                Le mode synchronisé n’est pas configuré sur cet environnement. Vos données locales restent disponibles.
               </div>
             ) : (
               <form className="mt-5 grid gap-3" onSubmit={handleSubmit}>
@@ -172,7 +172,7 @@ export function AuthModal({ open, onClose }: AuthModalProps) {
               )}
               {configured && mode === 'register' && (
                 <button className="font-semibold text-white" type="button" onClick={() => changeMode('login')}>
-                  J'ai déjà un compte
+                  J’ai déjà un compte
                 </button>
               )}
               {configured && mode === 'reset' && (

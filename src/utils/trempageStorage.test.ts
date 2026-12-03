@@ -24,11 +24,11 @@ afterEach(() => {
 
 describe('Trempage Challenge local record', () => {
   it('formats percentage scores in French with one truncated decimal', () => {
-    expect(formatTrempageScore(0)).toBe('0,0%')
-    expect(formatTrempageScore(42.59)).toBe('42,5%')
-    expect(formatTrempageScore(95.25)).toBe('95,2%')
-    expect(formatTrempageScore(100)).toBe('100,0%')
-    expect(formatTrempageScore(140)).toBe('100,0%')
+    expect(formatTrempageScore(0)).toBe('0,0 %')
+    expect(formatTrempageScore(42.59)).toBe('42,5 %')
+    expect(formatTrempageScore(95.25)).toBe('95,2 %')
+    expect(formatTrempageScore(100)).toBe('100,0 %')
+    expect(formatTrempageScore(140)).toBe('100,0 %')
   })
 
   it('keeps a dedicated versioned key', () => {

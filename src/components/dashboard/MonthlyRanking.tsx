@@ -18,7 +18,7 @@ type MonthlyRankingProps = {
 const medalColors = ['#facc15', '#cbd5e1', '#cd7f32']
 
 function formatScore(value: number) {
-  return `${value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}%`
+  return `${value.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`
 }
 
 function statusLabel(status: MonthlyRankingStatus, fromCache: boolean) {

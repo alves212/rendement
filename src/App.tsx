@@ -263,7 +263,7 @@ export default function App() {
 
             <div className="flex items-center justify-between">
               <p className="text-sm font-bold text-muted">
-                Couleur active:{' '}
+                Couleur active :{' '}
                 <span style={band ? { color: band.color } : undefined}>{band?.label ?? 'Aucune'}</span>
               </p>
               <motion.button

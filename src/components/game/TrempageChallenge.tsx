@@ -150,7 +150,7 @@ export function TrempageChallenge({ open, record, visa, onRecord, onClose }: Tre
                     {state.status === 'victory' && (
                       <>
                         <p className="text-2xl font-black tracking-[0.12em] text-amber-100">FÉLICITATIONS !</p>
-                        <p className="font-mono text-6xl font-black tracking-[0.08em] text-[#D4AF37] drop-shadow-[0_0_20px_rgba(212,175,55,0.6)]">100%</p>
+                        <p className="font-mono text-6xl font-black tracking-[0.08em] text-[#D4AF37] drop-shadow-[0_0_20px_rgba(212,175,55,0.6)]">100 %</p>
                         {visa && <p className="text-lg font-black uppercase tracking-[0.28em] text-[#D4AF37]">{visa}</p>}
                         <p className="text-sm font-semibold text-slate-100">Vous avez réussi le Trempage Challenge !</p>
                         {newRecord && <p className="text-sm font-black text-amber-200">Nouveau record !</p>}

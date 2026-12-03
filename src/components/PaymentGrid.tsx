@@ -35,7 +35,7 @@ export function PaymentGrid() {
                   textShadow: '0 1px 8px rgba(0,0,0,0.85)',
                 }}
               >
-                {value}
+                {value.toLocaleString('fr-FR')}{' '}
                 {rowIndex === 0 ? '%' : '€'}
               </motion.div>
             )
